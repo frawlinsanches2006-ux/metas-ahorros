@@ -1,0 +1,2633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Metas — Finanzas y Ahorros Personales</title>
+  <meta name="description" content="Aplicación personal de finanzas para calcular ahorros, gestionar metas con fotos y analizar el progreso individual y global." />
+  <meta name="theme-color" content="#12504d" id="metaThemeColor" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Metas" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('metas_theme_v1');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var mode = t || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', mode);
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root, [data-theme="light"] {
+      color-scheme: light;
+      --background: #f6f7f6;
+      --content: #ffffff;
+      --card: #ffffff;
+      --sidebar: #f1f4f3;
+      --border: #e1e6e4;
+      --card-border: #e1e6e4;
+      --foreground: #12201d;
+      --muted-foreground: #586965;
+      --placeholder: #83918d;
+      --primary: #12504d;
+      --primary-foreground: #ffffff;
+      --secondary: #e7f0ee;
+      --secondary-foreground: #12403d;
+      --accent: #0f766e;
+      --link: #0f766e;
+      --success: #0d8a5a;
+      --warning: #b9770e;
+      --error: #c0392b;
+      --chart-1: #12504d;
+      --chart-2: #10966c;
+      --chart-3: #d9822b;
+      --chart-4: #d45d4c;
+      --chart-5: #178c9c;
+      --chart-6: #4c63a6;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --background: #0d1413;
+      --content: #131c1a;
+      --card: #15201e;
+      --sidebar: #101816;
+      --border: #253632;
+      --card-border: #253632;
+      --foreground: #edf3f1;
+      --muted-foreground: #96aba6;
+      --placeholder: #6c807b;
+      --primary: #2cb19e;
+      --primary-foreground: #07201c;
+      --secondary: #1e2e2b;
+      --secondary-foreground: #d3e5e1;
+      --accent: #38c9b4;
+      --link: #4fd1be;
+      --success: #34d399;
+      --warning: #f5b041;
+      --error: #f17265;
+      --chart-1: #2cb19e;
+      --chart-2: #34d399;
+      --chart-3: #f5b041;
+      --chart-4: #f17265;
+      --chart-5: #38bdf8;
+      --chart-6: #93a7f5;
+    }
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    header {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    #app {
+      padding-bottom: max(5rem, calc(4rem + env(safe-area-inset-bottom)));
+    }
+    .header-glass {
+      background-color: color-mix(in srgb, var(--background) 92%, transparent);
+    }
+    .card-glass {
+      background-color: color-mix(in srgb, var(--card) 86%, transparent);
+    }
+    .row-hover:hover {
+      background-color: color-mix(in srgb, var(--background) 60%, transparent);
+    }
+    @media (max-width: 640px) {
+      input[type="text"], input[type="number"], input[type="date"], input[type="search"], select, textarea {
+        font-size: 16px;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--foreground);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .photo-scrim {
+      background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.22) 48%, rgba(0,0,0,0.12) 100%);
+    }
+    .goal-card {
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .goal-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+    .goal-card:hover .goal-img {
+      transform: scale(1.035);
+    }
+    .goal-img {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-backdrop {
+      background: rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(4px);
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .progress-bar-fill {
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    input[type="range"] {
+      accent-color: var(--primary);
+    }
+    .chart-tooltip {
+      pointer-events: none;
+      position: absolute;
+      z-index: 30;
+      min-width: 140px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--foreground);
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+      transform: translate(-50%, -105%);
+      transition: opacity 0.12s ease;
+    }
+    select, input, textarea {
+      color: var(--foreground);
+      background-color: var(--background);
+    }
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 22%, transparent);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] min-h-screen antialiased">
+
+  <!-- App Shell -->
+  <div id="app" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 header-glass backdrop-blur border-b border-[var(--border)]">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand -->
+        <button type="button" onclick="navigate('goals')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <img src="./icons/icon-192.png" alt="Metas" class="w-9 h-9 rounded-xl object-cover shrink-0 border border-[var(--border)]" />
+          <div class="leading-tight">
+            <div class="font-semibold text-base tracking-tight text-[var(--foreground)]">Metas</div>
+            <div class="text-xs text-[var(--muted-foreground)] hidden sm:block">Ahorros, metas y analítica personal</div>
+          </div>
+        </button>
+
+        <!-- Primary Navigation (Desktop) -->
+        <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1 p-1 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <button type="button" data-nav="goals" onclick="navigate('goals')" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap">
+            Mis metas
+          </button>
+          <button type="button" data-nav="analytics" onclick="navigate('analytics')" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap">
+            Analítica global
+          </button>
+          <button type="button" data-nav="calculator" onclick="navigate('calculator')" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap">
+            Calculadora
+          </button>
+          <button type="button" data-nav="history" onclick="navigate('history')" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap">
+            Movimientos
+          </button>
+        </nav>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button type="button" id="installPwaBtn" onclick="installPwa()" class="hidden h-9 px-3 rounded-lg border border-[var(--primary)] text-[var(--primary)] bg-[var(--secondary)] text-xs font-medium items-center gap-1.5 hover:opacity-90 cursor-pointer whitespace-nowrap">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="hidden sm:inline">Instalar</span>
+          </button>
+
+          <button type="button" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Cambiar tema claro u oscuro" title="Cambiar tema" class="h-9 w-9 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] flex items-center justify-center hover:border-[var(--primary)] cursor-pointer shrink-0">
+            <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+
+          <label for="currencySelect" class="sr-only">Moneda</label>
+          <select id="currencySelect" onchange="changeCurrency(this.value)" class="h-9 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium cursor-pointer">
+            <option value="DOP">RD$ DOP</option>
+            <option value="USD">US$ USD</option>
+            <option value="EUR">€ EUR</option>
+          </select>
+
+          <button type="button" onclick="openGoalModal()" class="h-9 px-3.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity whitespace-nowrap cursor-pointer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Nueva meta</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Strip -->
+      <nav aria-label="Navegación móvil" class="md:hidden mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <button type="button" data-nav="goals" onclick="navigate('goals')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap border border-[var(--border)]">
+          Mis metas
+        </button>
+        <button type="button" data-nav="analytics" onclick="navigate('analytics')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap border border-[var(--border)]">
+          Analítica global
+        </button>
+        <button type="button" data-nav="calculator" onclick="navigate('calculator')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap border border-[var(--border)]">
+          Calculadora
+        </button>
+        <button type="button" data-nav="history" onclick="navigate('history')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap border border-[var(--border)]">
+          Movimientos
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Content Views -->
+    <main id="mainContent" class="pt-6"></main>
+  </div>
+
+  <!-- Modal: Create / Edit Goal -->
+  <div id="goalModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
+    <div class="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl fade-in">
+      <div class="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-[var(--card)] border-b border-[var(--border)]">
+        <div>
+          <h2 id="goalModalTitle" class="text-base font-semibold">Nueva meta de ahorro</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Agrega una foto inspiradora y define tu objetivo y fecha.</p>
+        </div>
+        <button type="button" onclick="closeGoalModal()" aria-label="Cerrar" class="w-8 h-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="goalForm" onsubmit="saveGoalForm(event)" class="p-5 space-y-5">
+        <input type="hidden" id="gfId" />
+
+        <!-- Photo Upload Area -->
+        <div>
+          <label class="block text-xs font-medium text-[var(--foreground)] mb-2">Foto de la meta</label>
+          <div id="photoDropZone" class="relative rounded-xl border border-dashed border-[var(--border)] bg-[var(--background)] overflow-hidden transition-colors cursor-pointer" onclick="document.getElementById('gfPhotoInput').click()">
+            <div id="photoPreviewWrap" class="hidden relative aspect-[16/7] w-full">
+              <img id="photoPreviewImg" src="" alt="Vista previa de la meta" class="w-full h-full object-cover" />
+              <div class="absolute inset-0 photo-scrim flex items-end justify-between p-3">
+                <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-black/55 text-white">Clic para cambiar foto</span>
+                <button type="button" onclick="event.stopPropagation(); removeGoalFormPhoto();" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-black/55 text-white hover:bg-black/75 cursor-pointer">
+                  Quitar foto
+                </button>
+              </div>
+            </div>
+            <div id="photoEmptyWrap" class="py-7 px-4 text-center flex flex-col items-center gap-2">
+              <span class="w-10 h-10 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center text-[var(--muted-foreground)]">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                </svg>
+              </span>
+              <div class="text-xs font-medium text-[var(--foreground)]">Arrastra una foto aquí o haz clic para subir</div>
+              <div class="text-xs text-[var(--muted-foreground)]">JPG, PNG o WebP · Se optimiza y guarda localmente en tu navegador</div>
+            </div>
+          </div>
+          <input id="gfPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleGoalPhotoFile(this.files[0])" />
+        </div>
+
+        <!-- Core fields -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label for="gfName" class="block text-xs font-medium mb-1.5">Nombre de la meta *</label>
+            <input id="gfName" type="text" required maxlength="60" placeholder="Ej. Inicial de apartamento, Viaje a Japón, Laptop..." class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm" />
+          </div>
+
+          <div>
+            <label for="gfCategory" class="block text-xs font-medium mb-1.5">Categoría</label>
+            <select id="gfCategory" class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm cursor-pointer">
+              <option value="Emergencia">Fondo de emergencia</option>
+              <option value="Vivienda">Vivienda / Hogar</option>
+              <option value="Viaje">Viaje</option>
+              <option value="Vehículo">Vehículo</option>
+              <option value="Educación">Educación</option>
+              <option value="Tecnología">Tecnología</option>
+              <option value="Inversión">Inversión</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="gfColor" class="block text-xs font-medium mb-1.5">Color de acento</label>
+            <select id="gfColor" class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm cursor-pointer">
+              <option value="var(--chart-1)">Azul principal</option>
+              <option value="var(--chart-2)">Verde esmeralda</option>
+              <option value="var(--chart-3)">Ámbar cálido</option>
+              <option value="var(--chart-4)">Coral suave</option>
+              <option value="var(--chart-5)">Turquesa</option>
+              <option value="var(--chart-6)">Índigo</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="gfTarget" class="block text-xs font-medium mb-1.5">Monto objetivo *</label>
+            <input id="gfTarget" type="number" step="0.01" min="1" required placeholder="100000" oninput="updateGoalFormPreview()" class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm tabular-nums" />
+          </div>
+
+          <div id="gfInitialWrap">
+            <label for="gfInitial" class="block text-xs font-medium mb-1.5">Ahorro inicial (opcional)</label>
+            <input id="gfInitial" type="number" step="0.01" min="0" placeholder="0" oninput="updateGoalFormPreview()" class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm tabular-nums" />
+          </div>
+
+          <div>
+            <label for="gfDate" class="block text-xs font-medium mb-1.5">Fecha objetivo *</label>
+            <input id="gfDate" type="date" required oninput="updateGoalFormPreview()" class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm" />
+          </div>
+
+          <div>
+            <label for="gfRate" class="block text-xs font-medium mb-1.5">Interés anual estimado (%)</label>
+            <input id="gfRate" type="number" step="0.1" min="0" max="50" value="0" placeholder="Ej. 7.5" oninput="updateGoalFormPreview()" class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm tabular-nums" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="gfNotes" class="block text-xs font-medium mb-1.5">Nota o motivación (opcional)</label>
+            <textarea id="gfNotes" rows="2" maxlength="200" placeholder="¿Por qué es importante esta meta para ti?" class="w-full px-3 py-2 rounded-lg border border-[var(--border)] text-sm resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Live Calculation Banner -->
+        <div id="gfCalcPreview" class="rounded-xl p-4 bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-xs font-medium text-[var(--muted-foreground)] mb-2">Cálculo estimado para llegar a tiempo</div>
+          <div class="grid grid-cols-3 gap-3 text-center sm:text-left">
+            <div>
+              <div class="text-xs text-[var(--muted-foreground)]">Mensual</div>
+              <div id="gfPrevMonthly" class="text-sm font-semibold tabular-nums mt-0.5">—</div>
+            </div>
+            <div>
+              <div class="text-xs text-[var(--muted-foreground)]">Quincenal</div>
+              <div id="gfPrevBiweekly" class="text-sm font-semibold tabular-nums mt-0.5">—</div>
+            </div>
+            <div>
+              <div class="text-xs text-[var(--muted-foreground)]">Semanal</div>
+              <div id="gfPrevWeekly" class="text-sm font-semibold tabular-nums mt-0.5">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="gfError" class="hidden text-xs text-[var(--error)] font-medium"></div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+          <button type="button" onclick="closeGoalModal()" class="h-10 px-4 rounded-lg border border-[var(--border)] text-xs font-medium hover:bg-[var(--background)] cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="h-10 px-5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 cursor-pointer">
+            Guardar meta
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Quick Contribution / Withdrawal -->
+  <div id="txModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
+    <div class="w-full max-w-md rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl fade-in">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
+        <div>
+          <h2 id="txModalTitle" class="text-base font-semibold">Registrar movimiento</h2>
+          <p id="txModalSubtitle" class="text-xs text-[var(--muted-foreground)]"></p>
+        </div>
+        <button type="button" onclick="closeTxModal()" aria-label="Cerrar" class="w-8 h-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="txForm" onsubmit="saveTxForm(event)" class="p-5 space-y-4">
+        <input type="hidden" id="tfGoalId" />
+
+        <!-- Type Switcher -->
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <button type="button" id="txTypeDeposit" onclick="setTxType('deposit')" class="py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer">
+            + Aporte
+          </button>
+          <button type="button" id="txTypeWithdraw" onclick="setTxType('withdraw')" class="py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer">
+            − Retiro
+          </button>
+        </div>
+
+        <div id="txGoalSelectWrap" class="hidden">
+          <label for="tfGoalSelect" class="block text-xs font-medium mb-1.5">Meta</label>
+          <select id="tfGoalSelect" class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm cursor-pointer"></select>
+        </div>
+
+        <div>
+          <label for="tfAmount" class="block text-xs font-medium mb-1.5">Monto *</label>
+          <input id="tfAmount" type="number" step="0.01" min="0.01" required placeholder="5000" class="w-full h-11 px-3 rounded-lg border border-[var(--border)] text-base font-semibold tabular-nums" />
+          <div id="txQuickChips" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+
+        <div>
+          <label for="tfDate" class="block text-xs font-medium mb-1.5">Fecha *</label>
+          <input id="tfDate" type="date" required class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm" />
+        </div>
+
+        <div>
+          <label for="tfNote" class="block text-xs font-medium mb-1.5">Concepto o nota</label>
+          <input id="tfNote" type="text" maxlength="80" placeholder="Ej. Aporte quincenal, bono, venta..." class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm" />
+        </div>
+
+        <div id="tfError" class="hidden text-xs text-[var(--error)] font-medium"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+          <button type="button" onclick="closeTxModal()" class="h-10 px-4 rounded-lg border border-[var(--border)] text-xs font-medium hover:bg-[var(--background)] cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" id="tfSubmitBtn" class="h-10 px-5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 cursor-pointer">
+            Guardar aporte
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Delete -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true">
+    <div class="w-full max-w-sm rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl p-5 space-y-4 fade-in">
+      <div>
+        <h3 id="confirmTitle" class="text-base font-semibold">¿Eliminar elemento?</h3>
+        <p id="confirmMessage" class="text-xs text-[var(--muted-foreground)] mt-1"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="closeConfirmModal()" class="h-9 px-4 rounded-lg border border-[var(--border)] text-xs font-medium hover:bg-[var(--background)] cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" id="confirmActionBtn" class="h-9 px-4 rounded-lg bg-[var(--error)] text-white text-xs font-medium hover:opacity-90 cursor-pointer">
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file inputs for quick photo update & JSON import -->
+  <input id="quickPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleQuickPhotoFile(this.files[0])" />
+  <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" onchange="handleImportJson(this.files[0])" />
+
+  <!-- Toast Notification -->
+  <div id="toastWrap" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================
+    // 1. CONSTANTS
+    // =========================================================
+    const STORAGE_KEY = 'metas_ahorro_app_v2';
+
+    const CURRENCIES = {
+      DOP: { code: 'DOP', symbol: 'RD$', label: 'Peso dominicano', chips: [1000, 2500, 5000, 10000] },
+      USD: { code: 'USD', symbol: 'US$', label: 'Dólar estadounidense', chips: [50, 100, 250, 500] },
+      EUR: { code: 'EUR', symbol: '€', label: 'Euro', chips: [50, 100, 250, 500] }
+    };
+
+    const CATEGORY_COLORS = {
+      'Emergencia': 'var(--chart-2)',
+      'Vivienda': 'var(--chart-1)',
+      'Viaje': 'var(--chart-5)',
+      'Vehículo': 'var(--chart-3)',
+      'Educación': 'var(--chart-6)',
+      'Tecnología': 'var(--chart-4)',
+      'Inversión': 'var(--chart-2)',
+      'Otro': 'var(--chart-1)'
+    };
+
+    const CHART_PALETTE = [
+      'var(--chart-1)',
+      'var(--chart-2)',
+      'var(--chart-3)',
+      'var(--chart-4)',
+      'var(--chart-5)',
+      'var(--chart-6)'
+    ];
+
+    // =========================================================
+    // 2. STATE & DEFAULT DATA
+    // =========================================================
+    function uid(prefix = 'id') {
+      return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+    }
+
+    function isoDateOffsetMonths(offsetMonths, day = 15) {
+      const d = new Date();
+      d.setHours(12, 0, 0, 0);
+      d.setMonth(d.getMonth() + offsetMonths);
+      const maxDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      d.setDate(Math.min(day, maxDay));
+      return d.toISOString().slice(0, 10);
+    }
+
+    function todayISO() {
+      const d = new Date();
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      return d.toISOString().slice(0, 10);
+    }
+
+    function buildDefaultState() {
+      return {
+        version: 1,
+        currency: 'DOP',
+        goals: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return buildDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.goals)) return buildDefaultState();
+        return parsed;
+      } catch {
+        return buildDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
+      } catch (e) {
+        showToast('No hay suficiente espacio local para guardar cambios. Prueba con una foto más pequeña.', 'error');
+        return false;
+      }
+    }
+
+    let state = loadState();
+
+    // UI transient state
+    const ui = {
+      route: 'goals', // 'goals' | 'detail' | 'analytics' | 'calculator' | 'history'
+      selectedGoalId: null,
+      goalFilterStatus: 'all',
+      goalFilterCategory: 'all',
+      goalSort: 'deadline',
+      goalSearch: '',
+      detailSimBoost: 0,
+      historyFilterGoal: 'all',
+      historyFilterType: 'all',
+      historySearch: '',
+      calcMode: 'goal', // 'goal' | 'future'
+      calcGoal: { target: 250000, initial: 40000, months: 18, freq: 'monthly', rate: 7.0 },
+      calcFuture: { initial: 30000, contrib: 12000, freq: 'monthly', months: 36, rate: 8.0 },
+      goalFormPhoto: null,
+      txType: 'deposit',
+      quickPhotoGoalId: null,
+      confirmCallback: null
+    };
+
+    // =========================================================
+    // 3. FORMATTING & FINANCIAL MATH HELPERS
+    // =========================================================
+    function getCurrency() {
+      return CURRENCIES[state.currency] || CURRENCIES.DOP;
+    }
+
+    function fmtMoney(val, decimals = 0) {
+      const c = getCurrency();
+      const num = Number(val) || 0;
+      const sign = num < 0 ? '−' : '';
+      const formatted = Math.abs(num).toLocaleString('es-DO', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+      if (c.code === 'EUR') return `${sign}${formatted} ${c.symbol}`;
+      return `${sign}${c.symbol} ${formatted}`;
+    }
+
+    function fmtCompact(val) {
+      const c = getCurrency();
+      const num = Math.abs(Number(val) || 0);
+      const sign = (Number(val) || 0) < 0 ? '−' : '';
+      let out = '';
+      if (num >= 1_000_000) out = (num / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M';
+      else if (num >= 1_000) out = (num / 1_000).toFixed(num >= 100_000 ? 0 : 1).replace(/\.0$/, '') + 'k';
+      else out = num.toFixed(0);
+      return c.code === 'EUR' ? `${sign}${out}€` : `${sign}${c.symbol}${out}`;
+    }
+
+    function fmtDateShort(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      return dt.toLocaleDateString('es-DO', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function fmtMonthLabel(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 1, 1);
+      const s = dt.toLocaleDateString('es-DO', { month: 'short' }).replace('.', '');
+      return s.charAt(0).toUpperCase() + s.slice(1) + ' ' + String(y).slice(2);
+    }
+
+    function daysUntil(iso) {
+      if (!iso) return 0;
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const [y, m, d] = iso.split('-').map(Number);
+      const target = new Date(y, (m || 1) - 1, d || 1);
+      return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+    }
+
+    function monthsUntil(iso) {
+      const days = daysUntil(iso);
+      return Math.max(0, days / 30.4375);
+    }
+
+    function getGoalBalance(goal) {
+      return (goal.transactions || []).reduce((acc, t) => {
+        const amt = Number(t.amount) || 0;
+        return acc + (t.type === 'withdraw' ? -amt : amt);
+      }, 0);
+    }
+
+    function requiredMonthlyPayment(target, current, months, annualRate = 0) {
+      const rem = Math.max(0, target - current);
+      if (rem <= 0) return 0;
+      const n = Math.max(1, months);
+      const rm = (Number(annualRate) || 0) / 100 / 12;
+      if (rm <= 0) return rem / n;
+      const fvCurrent = current * Math.pow(1 + rm, n);
+      if (fvCurrent >= target) return 0;
+      const factor = (Math.pow(1 + rm, n) - 1) / rm;
+      return (target - fvCurrent) / factor;
+    }
+
+    function simulateSavings(initial, monthlyContrib, months, annualRate = 0) {
+      const n = Math.max(1, Math.min(600, Math.round(months)));
+      const rm = (Number(annualRate) || 0) / 100 / 12;
+      let bal = Math.max(0, Number(initial) || 0);
+      let contributed = bal;
+      let interest = 0;
+      const series = [{ month: 0, balance: bal, contributed, interest: 0 }];
+      for (let i = 1; i <= n; i++) {
+        const earned = bal * rm;
+        interest += earned;
+        bal += earned + monthlyContrib;
+        contributed += monthlyContrib;
+        series.push({ month: i, balance: bal, contributed, interest });
+      }
+      return { finalBalance: bal, contributed, interest, series };
+    }
+
+    function monthsToReachTarget(current, target, monthlyContrib, annualRate = 0) {
+      if (current >= target) return { months: 0, interest: 0 };
+      const rm = (Number(annualRate) || 0) / 100 / 12;
+      if (monthlyContrib <= 0 && (current <= 0 || rm <= 0)) return { months: null, interest: 0 };
+      let bal = Math.max(0, current);
+      let interest = 0;
+      for (let m = 1; m <= 600; m++) {
+        const earned = bal * rm;
+        interest += earned;
+        bal += earned + monthlyContrib;
+        if (bal >= target) return { months: m, interest };
+      }
+      return { months: null, interest };
+    }
+
+    function getGoalMetrics(goal) {
+      const balance = Math.max(0, getGoalBalance(goal));
+      const rawBalance = getGoalBalance(goal);
+      const target = Math.max(1, Number(goal.target) || 1);
+      const remaining = Math.max(0, target - balance);
+      const pct = Math.min(100, (balance / target) * 100);
+      const daysLeft = daysUntil(goal.targetDate);
+      const mLeft = monthsUntil(goal.targetDate);
+      const reqMonthly = requiredMonthlyPayment(target, balance, mLeft, goal.annualRate);
+
+      // Group transactions by YYYY-MM
+      const sortedTx = [...(goal.transactions || [])].sort((a, b) => a.date.localeCompare(b.date));
+      const monthMap = {};
+      let totalDeposits = 0;
+      let totalWithdrawals = 0;
+      let bestDeposit = 0;
+      sortedTx.forEach(tx => {
+        const ym = tx.date.slice(0, 7);
+        if (!monthMap[ym]) monthMap[ym] = { ym, deposits: 0, withdrawals: 0, net: 0, count: 0 };
+        const amt = Number(tx.amount) || 0;
+        if (tx.type === 'withdraw') {
+          monthMap[ym].withdrawals += amt;
+          monthMap[ym].net -= amt;
+          totalWithdrawals += amt;
+        } else {
+          monthMap[ym].deposits += amt;
+          monthMap[ym].net += amt;
+          totalDeposits += amt;
+          if (amt > bestDeposit) bestDeposit = amt;
+        }
+        monthMap[ym].count++;
+      });
+
+      const monthlyRows = Object.values(monthMap).sort((a, b) => a.ym.localeCompare(b.ym));
+
+      // Average monthly pace (excluding giant initial deposit if > 1 month & first tx looks like lump sum)
+      const nowYm = todayISO().slice(0, 7);
+      const recentMonths = monthlyRows.filter(r => r.ym !== '' && monthsDiff(r.ym + '-01', todayISO()) <= 6);
+      let avgMonthly = 0;
+      if (monthlyRows.length >= 2) {
+        // Use last up to 5 months (excluding first month if >= 3 months and first net > 2x avg of rest)
+        const slice = recentMonths.length >= 2 ? recentMonths : monthlyRows;
+        const rest = slice.slice(1);
+        const restAvg = rest.reduce((s, r) => s + r.net, 0) / Math.max(1, rest.length);
+        const useRest = slice.length >= 3 && slice[0].net > restAvg * 2.1;
+        const basis = useRest ? rest : slice;
+        avgMonthly = Math.max(0, basis.reduce((s, r) => s + r.net, 0) / Math.max(1, basis.length));
+      } else if (monthlyRows.length === 1) {
+        avgMonthly = Math.max(0, monthlyRows[0].net);
+      }
+
+      // Projection at current pace
+      const proj = monthsToReachTarget(balance, target, avgMonthly, goal.annualRate);
+      let projectedDate = null;
+      if (proj.months === 0) {
+        projectedDate = todayISO();
+      } else if (proj.months !== null) {
+        const pd = new Date();
+        pd.setMonth(pd.getMonth() + proj.months);
+        projectedDate = pd.toISOString().slice(0, 10);
+      }
+
+      // Interest projection over remaining timeline at required pace
+      const simAtReq = simulateSavings(balance, reqMonthly, Math.max(1, Math.ceil(mLeft)), goal.annualRate);
+
+      // Health status
+      let status = 'track';
+      let statusLabel = 'En buen ritmo';
+      let statusColor = 'var(--success)';
+      if (balance >= target) {
+        status = 'done';
+        statusLabel = 'Completada';
+        statusColor = 'var(--success)';
+      } else if (reqMonthly <= 0 || avgMonthly >= reqMonthly * 0.92) {
+        status = 'track';
+        statusLabel = 'En buen ritmo';
+        statusColor = 'var(--success)';
+      } else if (avgMonthly >= reqMonthly * 0.6) {
+        status = 'close';
+        statusLabel = 'Cerca del ritmo';
+        statusColor = 'var(--warning)';
+      } else {
+        status = 'behind';
+        statusLabel = 'Necesita ajuste';
+        statusColor = 'var(--error)';
+      }
+
+      // Cumulative timeline series by month
+      const cumSeries = [];
+      let running = 0;
+      monthlyRows.forEach(r => {
+        running = Math.max(0, running + r.net);
+        cumSeries.push({ ym: r.ym, label: fmtMonthLabel(r.ym), balance: running, net: r.net, deposits: r.deposits, withdrawals: r.withdrawals });
+      });
+
+      return {
+        balance, rawBalance, target, remaining, pct, daysLeft, monthsLeft: mLeft,
+        reqMonthly, avgMonthly, totalDeposits, totalWithdrawals, bestDeposit,
+        activeMonths: monthlyRows.length,
+        monthlyRows, cumSeries, sortedTx,
+        projMonths: proj.months, projectedDate,
+        projectedInterest: remaining > 0 ? simAtReq.interest : 0,
+        status, statusLabel, statusColor,
+        nowYm
+      };
+    }
+
+    function monthsDiff(isoA, isoB) {
+      const [ya, ma] = isoA.split('-').map(Number);
+      const [yb, mb] = isoB.split('-').map(Number);
+      return Math.abs((yb - ya) * 12 + (mb - ma));
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // =========================================================
+    // 4. IMAGE COMPRESSION
+    // =========================================================
+    function compressImageFile(file, maxWidth = 720, quality = 0.76) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith('image/')) {
+          reject(new Error('El archivo debe ser una imagen válida.'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+        reader.onload = ev => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Formato de imagen no soportado.'));
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================
+    // 5. NAVIGATION & TOASTS
+    // =========================================================
+    function navigate(route, goalId = null) {
+      ui.route = route;
+      if (goalId !== null) {
+        ui.selectedGoalId = goalId;
+        ui.detailSimBoost = 0;
+      }
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function changeCurrency(code) {
+      if (!CURRENCIES[code]) return;
+      state.currency = code;
+      saveState();
+      render();
+    }
+
+    function updateNavStyles() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const key = btn.getAttribute('data-nav');
+        const active = (ui.route === key) || (ui.route === 'detail' && key === 'goals');
+        if (active) {
+          btn.classList.add('bg-[var(--primary)]', 'text-[var(--primary-foreground)]');
+          btn.classList.remove('text-[var(--muted-foreground)]', 'bg-[var(--card)]');
+        } else {
+          btn.classList.remove('bg-[var(--primary)]', 'text-[var(--primary-foreground)]');
+          btn.classList.add('text-[var(--muted-foreground)]');
+        }
+      });
+      const sel = document.getElementById('currencySelect');
+      if (sel) sel.value = state.currency;
+    }
+
+    function showToast(msg, type = 'info', undoFn = null) {
+      const wrap = document.getElementById('toastWrap');
+      const el = document.createElement('div');
+      const colorClass = type === 'error'
+        ? 'border-[var(--error)]'
+        : type === 'success'
+          ? 'border-[var(--success)]'
+          : 'border-[var(--border)]';
+      el.className = `pointer-events-auto flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[var(--card)] border ${colorClass} text-[var(--foreground)] text-xs shadow-lg fade-in max-w-xs`;
+      const span = document.createElement('span');
+      span.textContent = msg;
+      el.appendChild(span);
+      if (undoFn) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'Deshacer';
+        btn.className = 'font-semibold text-[var(--primary)] hover:underline cursor-pointer shrink-0';
+        btn.onclick = () => {
+          undoFn();
+          el.remove();
+        };
+        el.appendChild(btn);
+      }
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, undoFn ? 5500 : 3200);
+    }
+
+    // =========================================================
+    // 6. FALLBACK PHOTO ART (When goal has no uploaded photo)
+    // =========================================================
+    function renderGoalVisual(goal, heightClass = 'aspect-[16/9]', overlayHtml = '') {
+      if (goal.photo) {
+        return `
+          <div class="relative ${heightClass} w-full overflow-hidden bg-[var(--background)]">
+            <img src="${goal.photo}" alt="${escapeHtml(goal.name)}" class="goal-img w-full h-full object-cover" />
+            <div class="absolute inset-0 photo-scrim"></div>
+            ${overlayHtml}
+          </div>`;
+      }
+      const accent = goal.color || CATEGORY_COLORS[goal.category] || 'var(--chart-1)';
+      return `
+        <div class="relative ${heightClass} w-full overflow-hidden" style="background: linear-gradient(135deg, color-mix(in srgb, ${accent} 32%, var(--card)), color-mix(in srgb, ${accent} 10%, var(--background)));">
+          <svg class="goal-img absolute inset-0 w-full h-full opacity-25" viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice">
+            <circle cx="330" cy="40" r="95" fill="${accent}" />
+            <circle cx="75" cy="195" r="70" fill="${accent}" />
+          </svg>
+          <div class="absolute inset-0 flex items-center justify-center">
+            <span class="text-xs font-medium px-3 py-1.5 rounded-lg card-glass border border-[var(--border)] text-[var(--muted-foreground)]">
+              Sin foto · Clic para añadir
+            </span>
+          </div>
+          ${overlayHtml}
+        </div>`;
+    }
+
+    // =========================================================
+    // 7. SVG CHART BUILDERS (Interactive with Tooltips)
+    // =========================================================
+    function buildLineAreaChartSVG(id, points, targetValue = null, secondLine = null) {
+      // points: [{ label, value, sub }]
+      if (!points || points.length === 0) {
+        return `<div class="h-52 flex items-center justify-center text-xs text-[var(--muted-foreground)]">Agrega movimientos para ver la evolución.</div>`;
+      }
+      const W = 640, H = 230;
+      const padL = 62, padR = 20, padT = 18, padB = 34;
+      const cw = W - padL - padR;
+      const ch = H - padT - padB;
+
+      let maxV = Math.max(...points.map(p => p.value), targetValue || 0);
+      if (secondLine) maxV = Math.max(maxV, ...secondLine.map(p => p.value));
+      maxV = maxV > 0 ? maxV * 1.12 : 100;
+
+      const xAt = (i, len) => len <= 1 ? padL + cw / 2 : padL + (i / (len - 1)) * cw;
+      const yAt = v => padT + ch - (Math.max(0, v) / maxV) * ch;
+
+      // Grid lines (4 ticks)
+      let gridHtml = '';
+      for (let t = 0; t <= 4; t++) {
+        const val = (maxV / 4) * t;
+        const y = yAt(val);
+        gridHtml += `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="${t === 0 ? '' : '3 4'}" stroke-width="1" />
+          <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="12" class="tabular-nums">${fmtCompact(val)}</text>
+        `;
+      }
+
+      // Target dashed line
+      let targetHtml = '';
+      if (targetValue && targetValue > 0) {
+        const ty = yAt(targetValue);
+        targetHtml = `
+          <line x1="${padL}" y1="${ty.toFixed(1)}" x2="${W - padR}" y2="${ty.toFixed(1)}" stroke="var(--success)" stroke-width="1.5" stroke-dasharray="6 4" opacity="0.85" />
+          <text x="${W - padR}" y="${(ty - 6).toFixed(1)}" text-anchor="end" fill="var(--success)" font-size="12" font-weight="600">Meta ${fmtCompact(targetValue)}</text>
+        `;
+      }
+
+      const coords = points.map((p, i) => ({ ...p, x: xAt(i, points.length), y: yAt(p.value) }));
+      const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(padT + ch).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + ch).toFixed(1)} Z`;
+
+      let secondHtml = '';
+      if (secondLine && secondLine.length > 1) {
+        const sPath = secondLine.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i, secondLine.length).toFixed(1)},${yAt(p.value).toFixed(1)}`).join(' ');
+        secondHtml = `<path d="${sPath}" fill="none" stroke="var(--chart-2)" stroke-width="2" stroke-dasharray="5 4" />`;
+      }
+
+      // X labels (max 7)
+      const step = Math.max(1, Math.ceil(coords.length / 7));
+      const xLabels = coords.map((c, i) => {
+        if (i % step !== 0 && i !== coords.length - 1) return '';
+        return `<text x="${c.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${escapeHtml(c.label)}</text>`;
+      }).join('');
+
+      const dotsHtml = coords.map((c, i) => `
+        <g class="cursor-pointer" onmousemove="showChartTip(event, '${id}', ${i})" onmouseleave="hideChartTip('${id}')">
+          <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="14" fill="transparent" />
+          <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="var(--card)" stroke="var(--primary)" stroke-width="2.5" />
+        </g>
+      `).join('');
+
+      window.__chartData = window.__chartData || {};
+      window.__chartData[id] = coords.map(c => ({ title: c.label, value: fmtMoney(c.value), sub: c.sub || '' }));
+
+      return `
+        <div id="wrap_${id}" class="relative w-full">
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block overflow-visible">
+            <defs>
+              <linearGradient id="grad_${id}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--primary)" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="var(--primary)" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            ${gridHtml}
+            ${targetHtml}
+            <path d="${areaPath}" fill="url(#grad_${id})" />
+            ${secondHtml}
+            <path d="${linePath}" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+            ${xLabels}
+            ${dotsHtml}
+          </svg>
+          <div id="tip_${id}" class="chart-tooltip opacity-0 hidden"></div>
+        </div>
+      `;
+    }
+
+    function buildBarChartSVG(id, rows, barColor = 'var(--chart-2)') {
+      // rows: [{ label, value, withdraw }]
+      if (!rows || rows.length === 0) {
+        return `<div class="h-52 flex items-center justify-center text-xs text-[var(--muted-foreground)]">Sin movimientos registrados todavía.</div>`;
+      }
+      const W = 640, H = 230;
+      const padL = 62, padR = 16, padT = 18, padB = 34;
+      const cw = W - padL - padR;
+      const ch = H - padT - padB;
+      const maxV = Math.max(100, ...rows.map(r => Math.max(r.value, r.withdraw || 0))) * 1.18;
+
+      let gridHtml = '';
+      for (let t = 0; t <= 4; t++) {
+        const val = (maxV / 4) * t;
+        const y = padT + ch - (val / maxV) * ch;
+        gridHtml += `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="${t === 0 ? '' : '3 4'}" stroke-width="1" />
+          <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="12" class="tabular-nums">${fmtCompact(val)}</text>
+        `;
+      }
+
+      const slotW = cw / rows.length;
+      const barW = Math.min(38, Math.max(10, slotW * 0.54));
+      const step = Math.max(1, Math.ceil(rows.length / 8));
+
+      const barsHtml = rows.map((r, i) => {
+        const cx = padL + slotW * i + slotW / 2;
+        const bh = (Math.max(0, r.value) / maxV) * ch;
+        const by = padT + ch - bh;
+        const labelHtml = (i % step === 0 || i === rows.length - 1)
+          ? `<text x="${cx.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${escapeHtml(r.label)}</text>`
+          : '';
+        let wdHtml = '';
+        if (r.withdraw && r.withdraw > 0) {
+          const wh = (r.withdraw / maxV) * ch;
+          const wy = padT + ch - wh;
+          wdHtml = `<rect x="${(cx + 2).toFixed(1)}" y="${wy.toFixed(1)}" width="${Math.max(6, barW * 0.42).toFixed(1)}" height="${wh.toFixed(1)}" rx="4" fill="var(--error)" opacity="0.82" />`;
+        }
+        const depW = (r.withdraw && r.withdraw > 0) ? Math.max(6, barW * 0.54) : barW;
+        const depX = (r.withdraw && r.withdraw > 0) ? cx - depW - 1 : cx - barW / 2;
+        return `
+          <g class="cursor-pointer" onmousemove="showChartTip(event, '${id}', ${i})" onmouseleave="hideChartTip('${id}')">
+            <rect x="${(cx - slotW / 2).toFixed(1)}" y="${padT}" width="${slotW.toFixed(1)}" height="${ch}" fill="transparent" />
+            <rect x="${depX.toFixed(1)}" y="${by.toFixed(1)}" width="${depW.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="${barColor}" />
+            ${wdHtml}
+            ${labelHtml}
+          </g>
+        `;
+      }).join('');
+
+      window.__chartData = window.__chartData || {};
+      window.__chartData[id] = rows.map(r => ({
+        title: r.label,
+        value: fmtMoney(r.value),
+        sub: r.withdraw > 0 ? `Retiros: ${fmtMoney(r.withdraw)}` : (r.sub || 'Aportes del mes')
+      }));
+
+      return `
+        <div id="wrap_${id}" class="relative w-full">
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block">
+            ${gridHtml}
+            ${barsHtml}
+          </svg>
+          <div id="tip_${id}" class="chart-tooltip opacity-0 hidden"></div>
+        </div>
+      `;
+    }
+
+    function buildDonutChartSVG(segments, centerLabel, centerValue) {
+      const total = segments.reduce((s, x) => s + Math.max(0, x.value), 0);
+      const R = 74, stroke = 20, C = 2 * Math.PI * R;
+      if (total <= 0) {
+        return `<div class="h-48 flex items-center justify-center text-xs text-[var(--muted-foreground)]">Sin datos para distribuir.</div>`;
+      }
+      let offset = 0;
+      const arcs = segments.filter(s => s.value > 0).map(s => {
+        const frac = s.value / total;
+        const len = frac * C;
+        const html = `<circle cx="96" cy="96" r="${R}" fill="none" stroke="${s.color}" stroke-width="${stroke}" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 96 96)" />`;
+        offset += len;
+        return html;
+      }).join('');
+
+      return `
+        <div class="flex flex-col sm:flex-row items-center gap-6">
+          <div class="relative w-48 h-48 shrink-0">
+            <svg viewBox="0 0 192 192" class="w-full h-full">
+              <circle cx="96" cy="96" r="${R}" fill="none" stroke="var(--border)" stroke-width="${stroke}" opacity="0.45" />
+              ${arcs}
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+              <span class="text-xs text-[var(--muted-foreground)]">${escapeHtml(centerLabel)}</span>
+              <span class="text-sm font-semibold tabular-nums mt-0.5">${escapeHtml(centerValue)}</span>
+            </div>
+          </div>
+          <div class="flex-1 w-full space-y-2.5 min-w-0">
+            ${segments.filter(s => s.value > 0).map(s => {
+              const p = ((s.value / total) * 100).toFixed(1);
+              return `
+                <div class="flex items-center justify-between gap-3 text-xs">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.color}"></span>
+                    <span class="truncate text-[var(--foreground)] font-medium">${escapeHtml(s.label)}</span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0 tabular-nums">
+                    <span class="text-[var(--muted-foreground)]">${p}%</span>
+                    <span class="font-semibold">${fmtMoney(s.value)}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildProgressRing(pct, color = 'var(--primary)', size = 96, stroke = 8) {
+      const r = (size - stroke) / 2;
+      const c = 2 * Math.PI * r;
+      const offset = c - (Math.min(100, Math.max(0, pct)) / 100) * c;
+      return `
+        <div class="relative shrink-0" style="width:${size}px;height:${size}px">
+          <svg viewBox="0 0 ${size} ${size}" class="w-full h-full -rotate-90">
+            <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--border)" stroke-width="${stroke}" />
+            <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" />
+          </svg>
+          <div class="absolute inset-0 flex items-center justify-center">
+            <span class="text-base font-bold tabular-nums">${pct.toFixed(0)}%</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function showChartTip(ev, id, idx) {
+      const tip = document.getElementById('tip_' + id);
+      const wrap = document.getElementById('wrap_' + id);
+      const data = window.__chartData && window.__chartData[id] && window.__chartData[id][idx];
+      if (!tip || !wrap || !data) return;
+      const rect = wrap.getBoundingClientRect();
+      const x = Math.min(rect.width - 75, Math.max(75, ev.clientX - rect.left));
+      const y = Math.max(46, ev.clientY - rect.top);
+      tip.style.left = x + 'px';
+      tip.style.top = y + 'px';
+      tip.innerHTML = `
+        <div class="text-[var(--muted-foreground)] font-medium">${escapeHtml(data.title)}</div>
+        <div class="text-sm font-semibold tabular-nums mt-0.5">${escapeHtml(data.value)}</div>
+        ${data.sub ? `<div class="text-[var(--muted-foreground)] mt-0.5">${escapeHtml(data.sub)}</div>` : ''}
+      `;
+      tip.classList.remove('hidden', 'opacity-0');
+    }
+
+    function hideChartTip(id) {
+      const tip = document.getElementById('tip_' + id);
+      if (tip) tip.classList.add('opacity-0', 'hidden');
+    }
+
+    // =========================================================
+    // 8. RENDER: GOALS OVERVIEW (HOME)
+    // =========================================================
+    function renderGoalsView() {
+      const allMetrics = state.goals.map(g => ({ goal: g, m: getGoalMetrics(g) }));
+      const totalSaved = allMetrics.reduce((s, x) => s + x.m.balance, 0);
+      const totalTarget = allMetrics.reduce((s, x) => s + x.m.target, 0);
+      const totalReqMonthly = allMetrics.filter(x => x.m.remaining > 0).reduce((s, x) => s + x.m.reqMonthly, 0);
+      const overallPct = totalTarget > 0 ? Math.min(100, (totalSaved / totalTarget) * 100) : 0;
+      const completedCount = allMetrics.filter(x => x.m.status === 'done').length;
+
+      // Categories for filter
+      const categories = ['all', ...new Set(state.goals.map(g => g.category))];
+
+      // Filter & sort
+      let filtered = allMetrics.filter(({ goal, m }) => {
+        if (ui.goalFilterCategory !== 'all' && goal.category !== ui.goalFilterCategory) return false;
+        if (ui.goalFilterStatus === 'active' && m.status === 'done') return false;
+        if (ui.goalFilterStatus === 'done' && m.status !== 'done') return false;
+        if (ui.goalSearch.trim()) {
+          const q = ui.goalSearch.toLowerCase();
+          if (!goal.name.toLowerCase().includes(q) && !goal.category.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (ui.goalSort === 'progress') return b.m.pct - a.m.pct;
+        if (ui.goalSort === 'amount') return b.m.balance - a.m.balance;
+        if (ui.goalSort === 'target') return b.m.target - a.m.target;
+        return (a.goal.targetDate || '').localeCompare(b.goal.targetDate || '');
+      });
+
+      return `
+        <div class="space-y-6 fade-in">
+          <!-- Page heading + summary -->
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Tus metas de ahorro</h1>
+              <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">
+                ${state.goals.length === 0 ? 'Comienza creando tu primera meta de ahorro' : `${state.goals.length} ${state.goals.length === 1 ? 'meta registrada' : 'metas registradas'} · ${completedCount} completadas · Progreso global del ${overallPct.toFixed(1)}%`}
+              </p>
+            </div>
+            ${state.goals.length > 0 ? `<div class="flex items-center gap-2">
+              <button type="button" onclick="openTxModal()" class="h-9 px-3.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:border-[var(--primary)] transition-colors cursor-pointer whitespace-nowrap">
+                + Registrar aporte rápido
+              </button>
+            </div>` : ''}
+          </div>
+
+          <!-- KPI Strip -->
+          <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="rounded-2xl p-4 bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Total ahorrado</div>
+              <div class="text-xl font-bold tabular-nums mt-1">${fmtMoney(totalSaved)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1.5">De ${fmtMoney(totalTarget)} planeados</div>
+            </div>
+
+            <div class="rounded-2xl p-4 bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Avance general</div>
+              <div class="text-xl font-bold tabular-nums mt-1">${overallPct.toFixed(1)}%</div>
+              <div class="h-1.5 w-full rounded-full bg-[var(--background)] mt-2.5 overflow-hidden">
+                <div class="h-full rounded-full bg-[var(--primary)] progress-bar-fill" style="width:${overallPct}%"></div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl p-4 bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Ahorro mensual necesario</div>
+              <div class="text-xl font-bold tabular-nums mt-1">${fmtMoney(totalReqMonthly)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1.5">Aprox. ${fmtMoney(totalReqMonthly / 2)} por quincena</div>
+            </div>
+
+            <div class="rounded-2xl p-4 bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Te falta por ahorrar</div>
+              <div class="text-xl font-bold tabular-nums mt-1">${fmtMoney(Math.max(0, totalTarget - totalSaved))}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1.5">En ${allMetrics.filter(x => x.m.remaining > 0).length} metas en curso</div>
+            </div>
+          </section>
+
+          <!-- Filter Toolbar -->
+          ${state.goals.length > 0 ? `<section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${categories.map(cat => {
+                const active = ui.goalFilterCategory === cat;
+                const label = cat === 'all' ? 'Todas' : cat;
+                return `<button type="button" onclick="ui.goalFilterCategory='${escapeHtml(cat)}'; render();" class="px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'}">${escapeHtml(label)}</button>`;
+              }).join('')}
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input type="search" value="${escapeHtml(ui.goalSearch)}" oninput="ui.goalSearch=this.value; renderGoalsGridOnly();" placeholder="Buscar meta..." class="h-9 px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs w-full sm:w-44" />
+              <select aria-label="Ordenar metas" onchange="ui.goalSort=this.value; render();" class="h-9 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs cursor-pointer shrink-0">
+                <option value="deadline" ${ui.goalSort==='deadline'?'selected':''}>Fecha próxima</option>
+                <option value="progress" ${ui.goalSort==='progress'?'selected':''}>Mayor avance</option>
+                <option value="amount" ${ui.goalSort==='amount'?'selected':''}>Mayor ahorro</option>
+                <option value="target" ${ui.goalSort==='target'?'selected':''}>Mayor meta</option>
+              </select>
+            </div>
+          </section>` : ''}
+
+          <!-- Goals Grid -->
+          <section id="goalsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            ${renderGoalsGridCards(filtered)}
+          </section>
+        </div>
+      `;
+    }
+
+    function renderGoalsGridOnly() {
+      const allMetrics = state.goals.map(g => ({ goal: g, m: getGoalMetrics(g) }));
+      const filtered = allMetrics.filter(({ goal, m }) => {
+        if (ui.goalFilterCategory !== 'all' && goal.category !== ui.goalFilterCategory) return false;
+        if (ui.goalSearch.trim()) {
+          const q = ui.goalSearch.toLowerCase();
+          if (!goal.name.toLowerCase().includes(q) && !goal.category.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+      filtered.sort((a, b) => {
+        if (ui.goalSort === 'progress') return b.m.pct - a.m.pct;
+        if (ui.goalSort === 'amount') return b.m.balance - a.m.balance;
+        if (ui.goalSort === 'target') return b.m.target - a.m.target;
+        return (a.goal.targetDate || '').localeCompare(b.goal.targetDate || '');
+      });
+      const el = document.getElementById('goalsGrid');
+      if (el) el.innerHTML = renderGoalsGridCards(filtered);
+    }
+
+    function renderGoalsGridCards(list) {
+      if (list.length === 0) {
+        const isEmpty = state.goals.length === 0;
+        return `
+          <div class="col-span-full rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)] p-12 text-center space-y-3.5">
+            <div class="mx-auto w-12 h-12 rounded-2xl bg-[var(--background)] border border-[var(--border)] flex items-center justify-center text-[var(--primary)]">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+            </div>
+            <div class="text-base font-semibold">${isEmpty ? 'Aún no tienes metas registradas' : 'No se encontraron metas'}</div>
+            <p class="text-xs text-[var(--muted-foreground)] max-w-md mx-auto leading-relaxed">
+              ${isEmpty
+                ? 'Empieza creando tu primera meta de ahorro. Puedes agregarle una foto, definir tu fecha objetivo y registrar tus aportes para ver su analítica.'
+                : 'Prueba con otro término de búsqueda o cambia la categoría seleccionada.'}
+            </p>
+            <button type="button" onclick="openGoalModal()" class="h-10 px-5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 cursor-pointer">
+              ${isEmpty ? '+ Crear mi primera meta' : '+ Crear nueva meta'}
+            </button>
+          </div>
+        `;
+      }
+
+      return list.map(({ goal, m }) => {
+        const barColor = m.status === 'done' ? 'var(--success)' : (goal.color || 'var(--primary)');
+        const timeText = m.status === 'done'
+          ? 'Meta alcanzada'
+          : (m.daysLeft > 0 ? `${Math.ceil(m.daysLeft / 30.4)} meses restantes` : 'Fecha alcanzada');
+
+        const overlay = `
+          <div class="absolute inset-0 p-3.5 flex flex-col justify-between pointer-events-none">
+            <div class="flex items-start justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-black/55 text-white backdrop-blur-sm">${escapeHtml(goal.category)}</span>
+              <button type="button" onclick="event.stopPropagation(); triggerQuickPhoto('${goal.id}')" title="Cambiar foto" class="pointer-events-auto w-8 h-8 rounded-lg bg-black/55 text-white hover:bg-black/80 flex items-center justify-center backdrop-blur-sm cursor-pointer">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              </button>
+            </div>
+            <div class="flex items-end justify-between gap-2">
+              <h3 class="text-base font-bold text-white leading-snug drop-shadow-sm">${escapeHtml(goal.name)}</h3>
+              <span class="text-sm font-bold text-white tabular-nums px-2 py-0.5 rounded-md bg-black/50 backdrop-blur-sm">${m.pct.toFixed(0)}%</span>
+            </div>
+          </div>
+        `;
+
+        return `
+          <article class="goal-card rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden flex flex-col cursor-pointer" onclick="navigate('detail', '${goal.id}')">
+            ${renderGoalVisual(goal, 'aspect-[16/9]', overlay)}
+
+            <div class="p-4 flex-1 flex flex-col gap-3.5">
+              <div class="flex items-baseline justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-lg font-bold tabular-nums leading-tight">${fmtMoney(m.balance)}</div>
+                  <div class="text-xs text-[var(--muted-foreground)] tabular-nums mt-0.5">Meta: ${fmtMoney(m.target)}</div>
+                </div>
+                <span class="text-xs font-medium px-2.5 py-1 rounded-full shrink-0 border" style="color:${m.statusColor}; border-color: color-mix(in srgb, ${m.statusColor} 35%, transparent); background: color-mix(in srgb, ${m.statusColor} 10%, transparent);">
+                  ${m.statusLabel}
+                </span>
+              </div>
+
+              <!-- Progress Bar -->
+              <div>
+                <div class="h-2 w-full rounded-full bg-[var(--background)] overflow-hidden">
+                  <div class="h-full rounded-full progress-bar-fill" style="width:${m.pct.toFixed(1)}%; background:${barColor}"></div>
+                </div>
+                <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] mt-1.5 tabular-nums">
+                  <span>${timeText}</span>
+                  <span>${m.remaining > 0 ? 'Faltan ' + fmtMoney(m.remaining) : '¡Completada!'}</span>
+                </div>
+              </div>
+
+              <!-- Micro metric row -->
+              <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-[var(--border)] text-xs">
+                <div>
+                  <span class="text-[var(--muted-foreground)]">Sugerido/mes:</span>
+                  <span class="font-semibold tabular-nums ml-1">${fmtMoney(m.reqMonthly)}</span>
+                </div>
+                ${goal.annualRate > 0 ? `<span class="text-[var(--muted-foreground)] tabular-nums">${goal.annualRate}% anual</span>` : `<span class="text-[var(--muted-foreground)]">${fmtDateShort(goal.targetDate)}</span>`}
+              </div>
+
+              <!-- Card Actions -->
+              <div class="grid grid-cols-2 gap-2 pt-1 mt-auto">
+                <button type="button" onclick="event.stopPropagation(); openTxModal('${goal.id}', 'deposit')" class="h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 cursor-pointer">
+                  + Aportar
+                </button>
+                <button type="button" onclick="event.stopPropagation(); navigate('detail', '${goal.id}')" class="h-9 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)] transition-colors cursor-pointer">
+                  Ver analítica
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // 9. RENDER: GOAL DETAIL & INDIVIDUAL ANALYTICS
+    // =========================================================
+    function renderDetailView() {
+      const goal = state.goals.find(g => g.id === ui.selectedGoalId);
+      if (!goal) {
+        return `<div class="p-8 text-center"><p class="text-sm text-[var(--muted-foreground)]">Meta no encontrada.</p><button onclick="navigate('goals')" class="mt-3 h-9 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs">Volver</button></div>`;
+      }
+      const m = getGoalMetrics(goal);
+      const accent = m.status === 'done' ? 'var(--success)' : (goal.color || 'var(--primary)');
+
+      // Build simulation line based on slider boost
+      const simBaseMonthly = Math.max(m.avgMonthly, m.reqMonthly > 0 ? Math.round(m.reqMonthly * 0.5) : 0);
+      const simMonthly = Math.max(0, simBaseMonthly + ui.detailSimBoost);
+      const simProj = monthsToReachTarget(m.balance, m.target, simMonthly, goal.annualRate);
+      const baseProj = monthsToReachTarget(m.balance, m.target, Math.max(0, m.avgMonthly), goal.annualRate);
+
+      const overlay = `
+        <div class="absolute inset-0 p-4 sm:p-6 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="navigate('goals')" class="px-3 py-1.5 rounded-lg bg-black/55 text-white text-xs font-medium hover:bg-black/75 backdrop-blur-sm inline-flex items-center gap-1.5 cursor-pointer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+              Volver a metas
+            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="triggerQuickPhoto('${goal.id}')" class="px-3 py-1.5 rounded-lg bg-black/55 text-white text-xs font-medium hover:bg-black/75 backdrop-blur-sm inline-flex items-center gap-1.5 cursor-pointer">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                Cambiar foto
+              </button>
+              <button type="button" onclick="openGoalModal('${goal.id}')" class="px-3 py-1.5 rounded-lg bg-black/55 text-white text-xs font-medium hover:bg-black/75 backdrop-blur-sm cursor-pointer">
+                Editar
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-black/55 text-white mb-1.5">${escapeHtml(goal.category)}</span>
+              <h1 class="text-xl sm:text-3xl font-bold text-white tracking-tight drop-shadow">${escapeHtml(goal.name)}</h1>
+              ${goal.notes ? `<p class="text-xs sm:text-sm text-white/90 mt-1 max-w-2xl drop-shadow-sm">${escapeHtml(goal.notes)}</p>` : ''}
+            </div>
+            <div class="text-left sm:text-right text-white">
+              <div class="text-xs opacity-85">Fecha objetivo</div>
+              <div class="text-sm font-semibold">${fmtDateShort(goal.targetDate)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Chart series
+      const linePoints = m.cumSeries.map(pt => ({
+        label: pt.label,
+        value: pt.balance,
+        sub: `Movimiento neto: ${pt.net >= 0 ? '+' : ''}${fmtMoney(pt.net)}`
+      }));
+      const barPoints = m.monthlyRows.map(r => ({
+        label: fmtMonthLabel(r.ym),
+        value: r.deposits,
+        withdraw: r.withdrawals
+      }));
+
+      // Breakdown donut
+      const donutSegments = [
+        { label: 'Ahorrado actual', value: m.balance, color: accent },
+        { label: 'Intereses proyectados', value: Math.max(0, Math.min(m.remaining, m.projectedInterest)), color: 'var(--chart-3)' },
+        { label: 'Capital pendiente', value: Math.max(0, m.remaining - Math.max(0, m.projectedInterest)), color: 'var(--chart-6)' }
+      ];
+
+      // Max boost slider based on goal scale
+      const maxBoost = Math.max(2000, Math.round((m.reqMonthly || m.target / 12) * 1.5 / 500) * 500);
+      const stepBoost = maxBoost >= 20000 ? 500 : (maxBoost >= 5000 ? 250 : 50);
+
+      const savedMonthsMsg = (() => {
+        if (m.remaining <= 0) return '¡Ya alcanzaste esta meta!';
+        if (simProj.months === null) return 'Aumenta el aporte mensual para proyectar fecha de logro.';
+        if (baseProj.months !== null && baseProj.months > simProj.months) {
+          const diff = baseProj.months - simProj.months;
+          return `Con este ritmo llegas en <strong>${simProj.months} meses</strong> (ahorras <strong>${diff} ${diff === 1 ? 'mes' : 'meses'}</strong> frente a tu ritmo actual).`;
+        }
+        return `Al ritmo de <strong>${fmtMoney(simMonthly)}/mes</strong> llegarás en <strong>${simProj.months} ${simProj.months === 1 ? 'mes' : 'meses'}</strong>.`;
+      })();
+
+      return `
+        <div class="space-y-6 fade-in">
+          <!-- Hero photo banner -->
+          <div class="rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--card)]">
+            ${renderGoalVisual(goal, 'h-56 sm:h-72', overlay)}
+
+            <!-- Summary strip below photo -->
+            <div class="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                ${buildProgressRing(m.pct, accent, 84, 8)}
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xl sm:text-2xl font-bold tabular-nums">${fmtMoney(m.balance)}</span>
+                    <span class="text-xs font-medium px-2.5 py-0.5 rounded-full border" style="color:${m.statusColor}; border-color: color-mix(in srgb, ${m.statusColor} 35%, transparent); background: color-mix(in srgb, ${m.statusColor} 10%, transparent);">${m.statusLabel}</span>
+                  </div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-1 tabular-nums">
+                    Objetivo: <strong class="text-[var(--foreground)]">${fmtMoney(m.target)}</strong> · Faltan <strong class="text-[var(--foreground)]">${fmtMoney(m.remaining)}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openTxModal('${goal.id}', 'deposit')" class="h-10 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 cursor-pointer">
+                  + Registrar aporte
+                </button>
+                <button type="button" onclick="openTxModal('${goal.id}', 'withdraw')" class="h-10 px-4 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)] cursor-pointer">
+                  − Retiro
+                </button>
+                <button type="button" onclick="confirmDeleteGoal('${goal.id}')" class="h-10 px-3 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--error)] hover:bg-[var(--background)] cursor-pointer" title="Eliminar meta">
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Individual Analytics KPIs -->
+          <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="rounded-2xl p-4 bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Ritmo real promedio</div>
+              <div class="text-lg font-bold tabular-nums mt-1">${fmtMoney(m.avgMonthly)}<span class="text-xs font-normal text-[var(--muted-foreground)]">/mes</span></div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">Mejor aporte: ${fmtMoney(m.bestDeposit)}</div>
+            </div>
+            <div class="rounded-2xl p-4 bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Necesario para la meta</div>
+              <div class="text-lg font-bold tabular-nums mt-1">${fmtMoney(m.reqMonthly)}<span class="text-xs font-normal text-[var(--muted-foreground)]">/mes</span></div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">Quincenal: ${fmtMoney(m.reqMonthly / 2)}</div>
+            </div>
+            <div class="rounded-2xl p-4 bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Fecha estimada real</div>
+              <div class="text-lg font-bold mt-1">${m.projectedDate ? fmtDateShort(m.projectedDate) : 'Sin ritmo'}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">${m.projMonths === 0 ? '¡Meta cumplida!' : (m.projMonths !== null ? `En ~${m.projMonths} meses` : 'Registra aportes')}</div>
+            </div>
+            <div class="rounded-2xl p-4 bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Interés anual / estimado</div>
+              <div class="text-lg font-bold tabular-nums mt-1">${goal.annualRate || 0}%</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">Proyectado: +${fmtMoney(m.projectedInterest)}</div>
+            </div>
+          </section>
+
+          <!-- Charts Row -->
+          <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="rounded-2xl p-5 bg-[var(--card)] border border-[var(--border)]">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-sm font-semibold">Evolución acumulada</h2>
+                  <p class="text-xs text-[var(--muted-foreground)]">Saldo real vs. línea objetivo</p>
+                </div>
+                <span class="text-xs text-[var(--muted-foreground)]">${m.activeMonths} meses activos</span>
+              </div>
+              ${buildLineAreaChartSVG('goal_cum_' + goal.id, linePoints, m.target)}
+            </div>
+
+            <div class="rounded-2xl p-5 bg-[var(--card)] border border-[var(--border)]">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-sm font-semibold">Aportes y retiros mensuales</h2>
+                  <p class="text-xs text-[var(--muted-foreground)]">Flujo de dinero depositado cada mes</p>
+                </div>
+                <span class="text-xs text-[var(--muted-foreground)]">${m.sortedTx.length} movimientos</span>
+              </div>
+              ${buildBarChartSVG('goal_bar_' + goal.id, barPoints, accent)}
+            </div>
+          </section>
+
+          <!-- Breakdown + Interactive Scenario Simulator -->
+          <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="rounded-2xl p-5 bg-[var(--card)] border border-[var(--border)]">
+              <h2 class="text-sm font-semibold mb-1">Composición del objetivo</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mb-4">Distribución entre lo ahorrado, intereses estimados y capital restante.</p>
+              ${buildDonutChartSVG(donutSegments, 'Progreso', m.pct.toFixed(1) + '%')}
+            </div>
+
+            <div class="rounded-2xl p-5 bg-[var(--card)] border border-[var(--border)] flex flex-col justify-between gap-4">
+              <div>
+                <h2 class="text-sm font-semibold mb-1">Simulador de aceleración</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">Ajusta un aporte mensual adicional para ver cómo adelantas la meta.</p>
+
+                <div class="mt-5 space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-[var(--muted-foreground)]">Aporte extra mensual</span>
+                    <span id="simBoostVal" class="font-semibold tabular-nums text-[var(--primary)]">+${fmtMoney(ui.detailSimBoost)}</span>
+                  </div>
+                  <input id="simBoostSlider" type="range" min="0" max="${maxBoost}" step="${stepBoost}" value="${ui.detailSimBoost}"
+                    oninput="updateDetailSim('${goal.id}', Number(this.value))" class="w-full cursor-pointer" />
+                  <div class="flex justify-between text-xs text-[var(--muted-foreground)] tabular-nums">
+                    <span>+${fmtMoney(0)}</span>
+                    <span>+${fmtMoney(maxBoost)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="simResultBox" class="rounded-xl p-4 bg-[var(--background)] border border-[var(--border)] space-y-2">
+                <div class="text-xs leading-relaxed">${savedMonthsMsg}</div>
+                <div class="grid grid-cols-2 gap-3 pt-2 border-t border-[var(--border)] text-xs">
+                  <div>
+                    <div class="text-[var(--muted-foreground)]">Aporte mensual simulado</div>
+                    <div id="simTotalMonthly" class="font-semibold tabular-nums mt-0.5">${fmtMoney(simMonthly)}</div>
+                  </div>
+                  <div>
+                    <div class="text-[var(--muted-foreground)]">Interés ganado estimado</div>
+                    <div id="simInterest" class="font-semibold tabular-nums mt-0.5 text-[var(--success)]">${fmtMoney(simProj.interest)}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Goal Transaction History -->
+          <section class="rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-b border-[var(--border)]">
+              <div>
+                <h2 class="text-sm font-semibold">Historial de esta meta</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">Total depositado: ${fmtMoney(m.totalDeposits)} · Retiros: ${fmtMoney(m.totalWithdrawals)}</p>
+              </div>
+              <button type="button" onclick="openTxModal('${goal.id}', 'deposit')" class="h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer">
+                + Nuevo movimiento
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              ${renderTransactionsTable(m.sortedTx.slice().reverse().map(tx => ({ ...tx, goalId: goal.id, goalName: goal.name, goalColor: accent })), false)}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function updateDetailSim(goalId, boost) {
+      ui.detailSimBoost = boost;
+      const goal = state.goals.find(g => g.id === goalId);
+      if (!goal) return;
+      const m = getGoalMetrics(goal);
+      const simBaseMonthly = Math.max(m.avgMonthly, m.reqMonthly > 0 ? Math.round(m.reqMonthly * 0.5) : 0);
+      const simMonthly = Math.max(0, simBaseMonthly + boost);
+      const simProj = monthsToReachTarget(m.balance, m.target, simMonthly, goal.annualRate);
+      const baseProj = monthsToReachTarget(m.balance, m.target, Math.max(0, m.avgMonthly), goal.annualRate);
+
+      const valEl = document.getElementById('simBoostVal');
+      const boxEl = document.getElementById('simResultBox');
+      if (valEl) valEl.textContent = '+' + fmtMoney(boost);
+      if (!boxEl) return;
+      let msg = '';
+      if (m.remaining <= 0) msg = '¡Ya alcanzaste esta meta!';
+      else if (simProj.months === null) msg = 'Aumenta el aporte mensual para proyectar fecha de logro.';
+      else if (baseProj.months !== null && baseProj.months > simProj.months) {
+        const diff = baseProj.months - simProj.months;
+        msg = `Con este ritmo llegas en <strong>${simProj.months} meses</strong> (ahorras <strong>${diff} ${diff === 1 ? 'mes' : 'meses'}</strong> frente a tu ritmo actual).`;
+      } else {
+        msg = `Al ritmo de <strong>${fmtMoney(simMonthly)}/mes</strong> llegarás en <strong>${simProj.months} ${simProj.months === 1 ? 'mes' : 'meses'}</strong>.`;
+      }
+      boxEl.innerHTML = `
+        <div class="text-xs leading-relaxed">${msg}</div>
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-[var(--border)] text-xs">
+          <div>
+            <div class="text-[var(--muted-foreground)]">Aporte mensual simulado</div>
+            <div class="font-semibold tabular-nums mt-0.5">${fmtMoney(simMonthly)}</div>
+          </div>
+          <div>
+            <div class="text-[var(--muted-foreground)]">Interés ganado estimado</div>
+            <div class="font-semibold tabular-nums mt-0.5 text-[var(--success)]">${fmtMoney(simProj.interest)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // 10. RENDER: GLOBAL ANALYTICS
+    // =========================================================
+    function renderAnalyticsView() {
+      const items = state.goals.map((g, idx) => ({ goal: g, m: getGoalMetrics(g), color: g.color || CHART_PALETTE[idx % CHART_PALETTE.length] }));
+      const totalSaved = items.reduce((s, x) => s + x.m.balance, 0);
+      const totalTarget = items.reduce((s, x) => s + x.m.target, 0);
+      const totalDeposits = items.reduce((s, x) => s + x.m.totalDeposits, 0);
+      const totalWithdrawals = items.reduce((s, x) => s + x.m.totalWithdrawals, 0);
+
+      // Aggregate monthly flows across all goals
+      const mMap = {};
+      state.goals.forEach(g => {
+        (g.transactions || []).forEach(tx => {
+          const ym = tx.date.slice(0, 7);
+          if (!mMap[ym]) mMap[ym] = { ym, deposits: 0, withdrawals: 0, net: 0 };
+          const amt = Number(tx.amount) || 0;
+          if (tx.type === 'withdraw') { mMap[ym].withdrawals += amt; mMap[ym].net -= amt; }
+          else { mMap[ym].deposits += amt; mMap[ym].net += amt; }
+        });
+      });
+      const monthly = Object.values(mMap).sort((a, b) => a.ym.localeCompare(b.ym));
+      let running = 0;
+      const cumGlobal = monthly.map(r => {
+        running = Math.max(0, running + r.net);
+        return { label: fmtMonthLabel(r.ym), value: running, sub: `Neto del mes: ${r.net >= 0 ? '+' : ''}${fmtMoney(r.net)}` };
+      });
+      const barGlobal = monthly.map(r => ({ label: fmtMonthLabel(r.ym), value: r.deposits, withdraw: r.withdrawals }));
+
+      // Distribution by goal
+      const byGoalSegs = items.map(x => ({ label: x.goal.name, value: x.m.balance, color: x.color })).sort((a, b) => b.value - a.value);
+
+      // Average monthly savings across last active months
+      const avgGlobalMonthly = monthly.length > 0 ? monthly.reduce((s, r) => s + r.net, 0) / monthly.length : 0;
+
+      return `
+        <div class="space-y-6 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Analítica global</h1>
+              <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Visión consolidada de todas tus metas, ritmo de ahorro y respaldo de datos.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="exportBackupJson()" class="h-9 px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:border-[var(--primary)] cursor-pointer">Exportar respaldo</button>
+              <button type="button" onclick="document.getElementById('importJsonInput').click()" class="h-9 px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:border-[var(--primary)] cursor-pointer">Importar respaldo</button>
+              <button type="button" onclick="exportTransactionsCsv()" class="h-9 px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:border-[var(--primary)] cursor-pointer">CSV</button>
+            </div>
+          </div>
+
+          <!-- Global KPIs -->
+          <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="rounded-2xl p-4 bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Patrimonio en metas</div>
+              <div class="text-xl font-bold tabular-nums mt-1">${fmtMoney(totalSaved)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">${totalTarget > 0 ? ((totalSaved / totalTarget) * 100).toFixed(1) : 0}% de la meta total</div>
+            </div>
+            <div class="rounded-2xl p-4 bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Promedio neto mensual</div>
+              <div class="text-xl font-bold tabular-nums mt-1">${fmtMoney(avgGlobalMonthly)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">Últimos ${monthly.length} meses</div>
+            </div>
+            <div class="rounded-2xl p-4 bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Total aportado</div>
+              <div class="text-xl font-bold tabular-nums mt-1 text-[var(--success)]">${fmtMoney(totalDeposits)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">Histórico acumulado</div>
+            </div>
+            <div class="rounded-2xl p-4 bg-[var(--card)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Total retirado</div>
+              <div class="text-xl font-bold tabular-nums mt-1">${fmtMoney(totalWithdrawals)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">${totalDeposits > 0 ? ((totalWithdrawals / totalDeposits) * 100).toFixed(1) : 0}% del total aportado</div>
+            </div>
+          </section>
+
+          <!-- Global Charts -->
+          <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="rounded-2xl p-5 bg-[var(--card)] border border-[var(--border)]">
+              <h2 class="text-sm font-semibold">Crecimiento total acumulado</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mb-3">Evolución histórica sumando todas tus metas.</p>
+              ${buildLineAreaChartSVG('global_cum', cumGlobal, totalTarget)}
+            </div>
+
+            <div class="rounded-2xl p-5 bg-[var(--card)] border border-[var(--border)]">
+              <h2 class="text-sm font-semibold">Aportes vs. retiros por mes</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mb-3">Comparativa mensual de tus depósitos totales.</p>
+              ${buildBarChartSVG('global_bar', barGlobal, 'var(--chart-2)')}
+            </div>
+          </section>
+
+          <!-- Donut + Comparison Table -->
+          <section class="grid grid-cols-1 xl:grid-cols-5 gap-5">
+            <div class="xl:col-span-2 rounded-2xl p-5 bg-[var(--card)] border border-[var(--border)]">
+              <h2 class="text-sm font-semibold">Distribución por meta</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mb-4">Qué porcentaje de tus ahorros tiene cada meta.</p>
+              ${buildDonutChartSVG(byGoalSegs, 'Total', fmtCompact(totalSaved))}
+            </div>
+
+            <div class="xl:col-span-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+              <div class="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
+                <div>
+                  <h2 class="text-sm font-semibold">Salud de cada meta</h2>
+                  <p class="text-xs text-[var(--muted-foreground)]">Haz clic en cualquier meta para abrir su analítica detallada.</p>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] bg-[var(--background)]">
+                      <th class="px-4 py-2.5 font-medium">Meta</th>
+                      <th class="px-4 py-2.5 font-medium text-right">Avance</th>
+                      <th class="px-4 py-2.5 font-medium text-right">Ritmo real</th>
+                      <th class="px-4 py-2.5 font-medium text-right">Necesario</th>
+                      <th class="px-4 py-2.5 font-medium">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${items.length === 0 ? `<tr><td colspan="5" class="px-4 py-8 text-center text-[var(--muted-foreground)]">Aún no hay metas registradas.</td></tr>` : items.map(({ goal, m, color }) => `
+                      <tr onclick="navigate('detail', '${goal.id}')" class="border-b border-[var(--border)] last:border-0 hover:bg-[var(--background)] cursor-pointer transition-colors">
+                        <td class="px-4 py-3">
+                          <div class="flex items-center gap-2.5 min-w-[160px]">
+                            ${goal.photo
+                              ? `<img src="${goal.photo}" alt="" class="w-9 h-7 rounded-md object-cover shrink-0 border border-[var(--border)]" />`
+                              : `<span class="w-9 h-7 rounded-md shrink-0 inline-block" style="background:${color}; opacity:0.35"></span>`}
+                            <div>
+                              <div class="font-semibold text-[var(--foreground)]">${escapeHtml(goal.name)}</div>
+                              <div class="text-[var(--muted-foreground)]">${fmtMoney(m.balance)} / ${fmtMoney(m.target)}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td class="px-4 py-3 text-right font-semibold tabular-nums">${m.pct.toFixed(0)}%</td>
+                        <td class="px-4 py-3 text-right tabular-nums">${fmtMoney(m.avgMonthly)}/m</td>
+                        <td class="px-4 py-3 text-right tabular-nums">${fmtMoney(m.reqMonthly)}/m</td>
+                        <td class="px-4 py-3">
+                          <span class="whitespace-nowrap px-2 py-0.5 rounded-full font-medium border" style="color:${m.statusColor}; border-color: color-mix(in srgb, ${m.statusColor} 35%, transparent); background: color-mix(in srgb, ${m.statusColor} 10%, transparent);">${m.statusLabel}</span>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          ${state.goals.length > 0 ? `
+          <div class="flex justify-end">
+            <button type="button" onclick="confirmClearAll()" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] underline cursor-pointer">
+              Vaciar todos los datos
+            </button>
+          </div>` : ''}
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // 11. RENDER: SAVINGS CALCULATOR
+    // =========================================================
+    function renderCalculatorView() {
+      const isGoalMode = ui.calcMode === 'goal';
+      const freqFactor = f => f === 'weekly' ? 52 / 12 : (f === 'biweekly' ? 2 : 1);
+      const freqLabel = f => f === 'weekly' ? 'semanal' : (f === 'biweekly' ? 'quincenal' : 'mensual');
+
+      let resultHtml = '';
+      if (isGoalMode) {
+        const c = ui.calcGoal;
+        const reqMonthly = requiredMonthlyPayment(c.target, c.initial, c.months, c.rate);
+        const reqPerFreq = reqMonthly / freqFactor(c.freq);
+        const sim = simulateSavings(c.initial, reqMonthly, c.months, c.rate);
+        const pts = sim.series.filter((_, i) => i % Math.max(1, Math.floor(c.months / 10)) === 0 || i === sim.series.length - 1)
+          .map(p => ({ label: p.month === 0 ? 'Hoy' : `M${p.month}`, value: p.balance, sub: `Aportado: ${fmtMoney(p.contributed)} · Interés: ${fmtMoney(p.interest)}` }));
+
+        resultHtml = `
+          <div class="space-y-5">
+            <div class="rounded-2xl p-5 bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Debes ahorrar de forma ${freqLabel(c.freq)}</div>
+              <div class="text-3xl font-bold tabular-nums text-[var(--primary)] mt-1">${fmtMoney(reqPerFreq)}</div>
+              <div class="grid grid-cols-3 gap-3 pt-4 mt-4 border-t border-[var(--border)] text-xs">
+                <div>
+                  <div class="text-[var(--muted-foreground)]">Total aportado</div>
+                  <div class="font-semibold tabular-nums mt-0.5">${fmtMoney(sim.contributed)}</div>
+                </div>
+                <div>
+                  <div class="text-[var(--muted-foreground)]">Interés ganado</div>
+                  <div class="font-semibold tabular-nums mt-0.5 text-[var(--success)]">+${fmtMoney(sim.interest)}</div>
+                </div>
+                <div>
+                  <div class="text-[var(--muted-foreground)]">Meta final</div>
+                  <div class="font-semibold tabular-nums mt-0.5">${fmtMoney(sim.finalBalance)}</div>
+                </div>
+              </div>
+              <button type="button" onclick="createGoalFromCalc()" class="mt-4 w-full h-10 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 cursor-pointer">
+                Convertir este cálculo en una meta con foto
+              </button>
+            </div>
+            <div>
+              <h3 class="text-xs font-semibold text-[var(--muted-foreground)] mb-2">Proyección mes a mes</h3>
+              ${buildLineAreaChartSVG('calc_goal_chart', pts, c.target)}
+            </div>
+          </div>
+        `;
+      } else {
+        const c = ui.calcFuture;
+        const monthlyEq = c.contrib * freqFactor(c.freq);
+        const sim = simulateSavings(c.initial, monthlyEq, c.months, c.rate);
+        const pts = sim.series.filter((_, i) => i % Math.max(1, Math.floor(c.months / 10)) === 0 || i === sim.series.length - 1)
+          .map(p => ({ label: p.month === 0 ? 'Hoy' : `M${p.month}`, value: p.balance, sub: `Aportado: ${fmtMoney(p.contributed)} · Interés: ${fmtMoney(p.interest)}` }));
+        const contribLine = sim.series.filter((_, i) => i % Math.max(1, Math.floor(c.months / 10)) === 0 || i === sim.series.length - 1)
+          .map(p => ({ label: `M${p.month}`, value: p.contributed }));
+
+        resultHtml = `
+          <div class="space-y-5">
+            <div class="rounded-2xl p-5 bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Saldo estimado en ${c.months} meses</div>
+              <div class="text-3xl font-bold tabular-nums text-[var(--success)] mt-1">${fmtMoney(sim.finalBalance)}</div>
+              <div class="grid grid-cols-3 gap-3 pt-4 mt-4 border-t border-[var(--border)] text-xs">
+                <div>
+                  <div class="text-[var(--muted-foreground)]">Tu dinero aportado</div>
+                  <div class="font-semibold tabular-nums mt-0.5">${fmtMoney(sim.contributed)}</div>
+                </div>
+                <div>
+                  <div class="text-[var(--muted-foreground)]">Interés compuesto</div>
+                  <div class="font-semibold tabular-nums mt-0.5 text-[var(--success)]">+${fmtMoney(sim.interest)}</div>
+                </div>
+                <div>
+                  <div class="text-[var(--muted-foreground)]">Equivalente mensual</div>
+                  <div class="font-semibold tabular-nums mt-0.5">${fmtMoney(monthlyEq)}</div>
+                </div>
+              </div>
+              <button type="button" onclick="createGoalFromFutureCalc(${Math.round(sim.finalBalance)})" class="mt-4 w-full h-10 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 cursor-pointer">
+                Guardar como meta de ahorro
+              </button>
+            </div>
+            <div>
+              <h3 class="text-xs font-semibold text-[var(--muted-foreground)] mb-2">Total proyectado vs. capital aportado</h3>
+              ${buildLineAreaChartSVG('calc_future_chart', pts, null, contribLine)}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-6 fade-in">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Calculadora de ahorros</h1>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Simula tus metas con interés compuesto y frecuencia semanal, quincenal o mensual.</p>
+          </div>
+
+          <div class="inline-flex p-1 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+            <button type="button" onclick="ui.calcMode='goal'; render();" class="px-4 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${isGoalMode ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">
+              ¿Cuánto ahorrar para mi meta?
+            </button>
+            <button type="button" onclick="ui.calcMode='future'; render();" class="px-4 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${!isGoalMode ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">
+              ¿Cuánto acumularé ahorrando?
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+            <!-- Inputs -->
+            <div class="lg:col-span-2 rounded-2xl p-5 bg-[var(--card)] border border-[var(--border)] space-y-4">
+              ${isGoalMode ? `
+                <div>
+                  <label class="block text-xs font-medium mb-1.5">Meta que quieres alcanzar (${getCurrency().symbol})</label>
+                  <input type="number" min="1" step="100" value="${ui.calcGoal.target}" onchange="ui.calcGoal.target=Math.max(1, Number(this.value)||0); render();" class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm tabular-nums" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1.5">Ya tienes ahorrado (${getCurrency().symbol})</label>
+                  <input type="number" min="0" step="100" value="${ui.calcGoal.initial}" onchange="ui.calcGoal.initial=Math.max(0, Number(this.value)||0); render();" class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm tabular-nums" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5">
+                    <label class="font-medium">Plazo en meses</label>
+                    <span class="font-semibold tabular-nums">${ui.calcGoal.months} meses</span>
+                  </div>
+                  <input type="range" min="1" max="120" value="${ui.calcGoal.months}" oninput="ui.calcGoal.months=Number(this.value); this.previousElementSibling.lastElementChild.textContent=this.value+' meses';" onchange="render();" class="w-full cursor-pointer" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-medium mb-1.5">Frecuencia</label>
+                    <select onchange="ui.calcGoal.freq=this.value; render();" class="w-full h-10 px-2.5 rounded-lg border border-[var(--border)] text-xs cursor-pointer">
+                      <option value="weekly" ${ui.calcGoal.freq==='weekly'?'selected':''}>Semanal</option>
+                      <option value="biweekly" ${ui.calcGoal.freq==='biweekly'?'selected':''}>Quincenal</option>
+                      <option value="monthly" ${ui.calcGoal.freq==='monthly'?'selected':''}>Mensual</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium mb-1.5">Interés anual (%)</label>
+                    <input type="number" min="0" max="50" step="0.5" value="${ui.calcGoal.rate}" onchange="ui.calcGoal.rate=Math.max(0, Number(this.value)||0); render();" class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm tabular-nums" />
+                  </div>
+                </div>
+              ` : `
+                <div>
+                  <label class="block text-xs font-medium mb-1.5">Ahorro inicial (${getCurrency().symbol})</label>
+                  <input type="number" min="0" step="100" value="${ui.calcFuture.initial}" onchange="ui.calcFuture.initial=Math.max(0, Number(this.value)||0); render();" class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm tabular-nums" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1.5">Aporte periódico (${getCurrency().symbol})</label>
+                  <input type="number" min="0" step="100" value="${ui.calcFuture.contrib}" onchange="ui.calcFuture.contrib=Math.max(0, Number(this.value)||0); render();" class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm tabular-nums" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5">
+                    <label class="font-medium">Duración</label>
+                    <span class="font-semibold tabular-nums">${ui.calcFuture.months} meses</span>
+                  </div>
+                  <input type="range" min="1" max="180" value="${ui.calcFuture.months}" oninput="ui.calcFuture.months=Number(this.value); this.previousElementSibling.lastElementChild.textContent=this.value+' meses';" onchange="render();" class="w-full cursor-pointer" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-medium mb-1.5">Frecuencia</label>
+                    <select onchange="ui.calcFuture.freq=this.value; render();" class="w-full h-10 px-2.5 rounded-lg border border-[var(--border)] text-xs cursor-pointer">
+                      <option value="weekly" ${ui.calcFuture.freq==='weekly'?'selected':''}>Semanal</option>
+                      <option value="biweekly" ${ui.calcFuture.freq==='biweekly'?'selected':''}>Quincenal</option>
+                      <option value="monthly" ${ui.calcFuture.freq==='monthly'?'selected':''}>Mensual</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium mb-1.5">Interés anual (%)</label>
+                    <input type="number" min="0" max="50" step="0.5" value="${ui.calcFuture.rate}" onchange="ui.calcFuture.rate=Math.max(0, Number(this.value)||0); render();" class="w-full h-10 px-3 rounded-lg border border-[var(--border)] text-sm tabular-nums" />
+                  </div>
+                </div>
+              `}
+            </div>
+
+            <!-- Results -->
+            <div class="lg:col-span-3 rounded-2xl p-5 bg-[var(--card)] border border-[var(--border)]">
+              ${resultHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // 12. RENDER: ALL TRANSACTIONS HISTORY
+    // =========================================================
+    function renderHistoryView() {
+      let rows = [];
+      state.goals.forEach(g => {
+        (g.transactions || []).forEach(tx => {
+          rows.push({ ...tx, goalId: g.id, goalName: g.name, goalColor: g.color || 'var(--primary)' });
+        });
+      });
+      rows = rows.filter(r => {
+        if (ui.historyFilterGoal !== 'all' && r.goalId !== ui.historyFilterGoal) return false;
+        if (ui.historyFilterType !== 'all' && r.type !== ui.historyFilterType) return false;
+        if (ui.historySearch.trim()) {
+          const q = ui.historySearch.toLowerCase();
+          if (!(r.note || '').toLowerCase().includes(q) && !r.goalName.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      const net = rows.reduce((s, r) => s + (r.type === 'withdraw' ? -Number(r.amount) : Number(r.amount)), 0);
+
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Movimientos</h1>
+              <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">${rows.length} movimientos mostrados · Neto: <strong class="text-[var(--foreground)] tabular-nums">${fmtMoney(net)}</strong></p>
+            </div>
+            <button type="button" onclick="openTxModal()" class="h-9 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer self-start sm:self-auto">
+              + Nuevo movimiento
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="search" value="${escapeHtml(ui.historySearch)}" oninput="ui.historySearch=this.value; render();" placeholder="Buscar concepto o meta..." class="h-9 px-3 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs flex-1 min-w-[160px]" />
+            <select onchange="ui.historyFilterGoal=this.value; render();" class="h-9 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs cursor-pointer">
+              <option value="all" ${ui.historyFilterGoal==='all'?'selected':''}>Todas las metas</option>
+              ${state.goals.map(g => `<option value="${g.id}" ${ui.historyFilterGoal===g.id?'selected':''}>${escapeHtml(g.name)}</option>`).join('')}
+            </select>
+            <select onchange="ui.historyFilterType=this.value; render();" class="h-9 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs cursor-pointer">
+              <option value="all" ${ui.historyFilterType==='all'?'selected':''}>Todos los tipos</option>
+              <option value="deposit" ${ui.historyFilterType==='deposit'?'selected':''}>Solo aportes</option>
+              <option value="withdraw" ${ui.historyFilterType==='withdraw'?'selected':''}>Solo retiros</option>
+            </select>
+          </div>
+
+          <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+            <div class="overflow-x-auto">
+              ${renderTransactionsTable(rows, true)}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTransactionsTable(rows, showGoalCol = true) {
+      if (!rows || rows.length === 0) {
+        return `<div class="p-8 text-center text-xs text-[var(--muted-foreground)]">No hay movimientos registrados todavía.</div>`;
+      }
+      return `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] bg-[var(--background)]">
+              <th class="px-4 py-2.5 font-medium">Fecha</th>
+              ${showGoalCol ? `<th class="px-4 py-2.5 font-medium">Meta</th>` : ''}
+              <th class="px-4 py-2.5 font-medium">Concepto</th>
+              <th class="px-4 py-2.5 font-medium text-right">Monto</th>
+              <th class="px-4 py-2.5 font-medium text-right">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => {
+              const isWd = r.type === 'withdraw';
+              return `
+                <tr class="border-b border-[var(--border)] last:border-0 row-hover">
+                  <td class="px-4 py-3 whitespace-nowrap text-[var(--muted-foreground)] tabular-nums">${fmtDateShort(r.date)}</td>
+                  ${showGoalCol ? `<td class="px-4 py-3 whitespace-nowrap"><button type="button" onclick="navigate('detail', '${r.goalId}')" class="font-medium text-[var(--foreground)] hover:text-[var(--primary)] cursor-pointer">${escapeHtml(r.goalName)}</button></td>` : ''}
+                  <td class="px-4 py-3">${escapeHtml(r.note || (isWd ? 'Retiro' : 'Aporte de ahorro'))}</td>
+                  <td class="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap" style="color:${isWd ? 'var(--error)' : 'var(--success)'}">
+                    ${isWd ? '−' : '+'}${fmtMoney(r.amount)}
+                  </td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <button type="button" onclick="deleteTransaction('${r.goalId}', '${r.id}')" class="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer" title="Eliminar movimiento">
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // =========================================================
+    // 13. MODALS & CRUD ACTIONS
+    // =========================================================
+    function openGoalModal(goalId = null) {
+      const modal = document.getElementById('goalModal');
+      const title = document.getElementById('goalModalTitle');
+      const initWrap = document.getElementById('gfInitialWrap');
+      document.getElementById('gfError').classList.add('hidden');
+      document.getElementById('gfPhotoInput').value = '';
+
+      if (goalId) {
+        const g = state.goals.find(x => x.id === goalId);
+        if (!g) return;
+        title.textContent = 'Editar meta de ahorro';
+        document.getElementById('gfId').value = g.id;
+        document.getElementById('gfName').value = g.name;
+        document.getElementById('gfCategory').value = g.category;
+        document.getElementById('gfColor').value = g.color || 'var(--chart-1)';
+        document.getElementById('gfTarget').value = g.target;
+        document.getElementById('gfInitial').value = getGoalBalance(g);
+        document.getElementById('gfDate').value = g.targetDate;
+        document.getElementById('gfRate').value = g.annualRate || 0;
+        document.getElementById('gfNotes').value = g.notes || '';
+        initWrap.classList.add('hidden');
+        ui.goalFormPhoto = g.photo || null;
+      } else {
+        title.textContent = 'Nueva meta de ahorro';
+        document.getElementById('goalForm').reset();
+        document.getElementById('gfId').value = '';
+        document.getElementById('gfDate').value = isoDateOffsetMonths(12, 15);
+        document.getElementById('gfRate').value = '0';
+        initWrap.classList.remove('hidden');
+        ui.goalFormPhoto = null;
+      }
+      refreshGoalPhotoPreview();
+      updateGoalFormPreview();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function createGoalFromCalc() {
+      openGoalModal();
+      document.getElementById('gfTarget').value = ui.calcGoal.target;
+      document.getElementById('gfInitial').value = ui.calcGoal.initial;
+      document.getElementById('gfRate').value = ui.calcGoal.rate;
+      document.getElementById('gfDate').value = isoDateOffsetMonths(ui.calcGoal.months, 15);
+      updateGoalFormPreview();
+    }
+
+    function createGoalFromFutureCalc(targetAmt) {
+      openGoalModal();
+      document.getElementById('gfTarget').value = targetAmt;
+      document.getElementById('gfInitial').value = ui.calcFuture.initial;
+      document.getElementById('gfRate').value = ui.calcFuture.rate;
+      document.getElementById('gfDate').value = isoDateOffsetMonths(ui.calcFuture.months, 15);
+      updateGoalFormPreview();
+    }
+
+    function closeGoalModal() {
+      const modal = document.getElementById('goalModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function refreshGoalPhotoPreview() {
+      const preview = document.getElementById('photoPreviewWrap');
+      const empty = document.getElementById('photoEmptyWrap');
+      const img = document.getElementById('photoPreviewImg');
+      if (ui.goalFormPhoto) {
+        img.src = ui.goalFormPhoto;
+        preview.classList.remove('hidden');
+        empty.classList.add('hidden');
+      } else {
+        img.src = '';
+        preview.classList.add('hidden');
+        empty.classList.remove('hidden');
+      }
+    }
+
+    function removeGoalFormPhoto() {
+      ui.goalFormPhoto = null;
+      document.getElementById('gfPhotoInput').value = '';
+      refreshGoalPhotoPreview();
+    }
+
+    async function handleGoalPhotoFile(file) {
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageFile(file, 720, 0.76);
+        ui.goalFormPhoto = dataUrl;
+        refreshGoalPhotoPreview();
+      } catch (err) {
+        showToast(err.message || 'No se pudo cargar la imagen.', 'error');
+      }
+    }
+
+    function triggerQuickPhoto(goalId) {
+      ui.quickPhotoGoalId = goalId;
+      const inp = document.getElementById('quickPhotoInput');
+      inp.value = '';
+      inp.click();
+    }
+
+    async function handleQuickPhotoFile(file) {
+      if (!file || !ui.quickPhotoGoalId) return;
+      const goal = state.goals.find(g => g.id === ui.quickPhotoGoalId);
+      if (!goal) return;
+      try {
+        const dataUrl = await compressImageFile(file, 720, 0.76);
+        const prev = goal.photo;
+        goal.photo = dataUrl;
+        if (!saveState()) {
+          goal.photo = prev;
+          return;
+        }
+        render();
+        showToast('Foto actualizada correctamente.', 'success');
+      } catch (err) {
+        showToast(err.message || 'Error al procesar la foto.', 'error');
+      }
+    }
+
+    function updateGoalFormPreview() {
+      const target = Number(document.getElementById('gfTarget').value) || 0;
+      const isEdit = Boolean(document.getElementById('gfId').value);
+      const initial = isEdit
+        ? getGoalBalance(state.goals.find(g => g.id === document.getElementById('gfId').value) || { transactions: [] })
+        : (Number(document.getElementById('gfInitial').value) || 0);
+      const dateStr = document.getElementById('gfDate').value;
+      const rate = Number(document.getElementById('gfRate').value) || 0;
+
+      if (target <= 0 || !dateStr) {
+        document.getElementById('gfPrevMonthly').textContent = '—';
+        document.getElementById('gfPrevBiweekly').textContent = '—';
+        document.getElementById('gfPrevWeekly').textContent = '—';
+        return;
+      }
+      const mLeft = Math.max(1, monthsUntil(dateStr));
+      const monthly = requiredMonthlyPayment(target, initial, mLeft, rate);
+      document.getElementById('gfPrevMonthly').textContent = fmtMoney(monthly);
+      document.getElementById('gfPrevBiweekly').textContent = fmtMoney(monthly / 2);
+      document.getElementById('gfPrevWeekly').textContent = fmtMoney(monthly / (52 / 12));
+    }
+
+    function saveGoalForm(ev) {
+      ev.preventDefault();
+      const errEl = document.getElementById('gfError');
+      errEl.classList.add('hidden');
+
+      const id = document.getElementById('gfId').value;
+      const name = document.getElementById('gfName').value.trim();
+      const category = document.getElementById('gfCategory').value;
+      const color = document.getElementById('gfColor').value;
+      const target = Number(document.getElementById('gfTarget').value);
+      const initial = Number(document.getElementById('gfInitial').value) || 0;
+      const targetDate = document.getElementById('gfDate').value;
+      const annualRate = Math.max(0, Number(document.getElementById('gfRate').value) || 0);
+      const notes = document.getElementById('gfNotes').value.trim();
+
+      if (!name || target <= 0 || !targetDate) {
+        errEl.textContent = 'Completa el nombre, un monto objetivo válido y la fecha objetivo.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (id) {
+        const g = state.goals.find(x => x.id === id);
+        if (g) {
+          g.name = name;
+          g.category = category;
+          g.color = color;
+          g.target = target;
+          g.targetDate = targetDate;
+          g.annualRate = annualRate;
+          g.notes = notes;
+          g.photo = ui.goalFormPhoto;
+        }
+        saveState();
+        closeGoalModal();
+        render();
+        showToast('Meta actualizada.', 'success');
+      } else {
+        const newGoal = {
+          id: uid('goal'),
+          name,
+          category,
+          color,
+          target,
+          targetDate,
+          annualRate,
+          notes,
+          photo: ui.goalFormPhoto,
+          createdAt: todayISO(),
+          transactions: initial > 0
+            ? [{ id: uid('tx'), date: todayISO(), amount: initial, type: 'deposit', note: 'Ahorro inicial' }]
+            : []
+        };
+        state.goals.unshift(newGoal);
+        saveState();
+        closeGoalModal();
+        render();
+        showToast(`Meta "${name}" creada.`, 'success');
+      }
+    }
+
+    function openTxModal(goalId = null, type = 'deposit') {
+      if (state.goals.length === 0) {
+        showToast('Primero crea una meta de ahorro.', 'error');
+        openGoalModal();
+        return;
+      }
+      const modal = document.getElementById('txModal');
+      const selectWrap = document.getElementById('txGoalSelectWrap');
+      const select = document.getElementById('tfGoalSelect');
+      const sub = document.getElementById('txModalSubtitle');
+      document.getElementById('tfError').classList.add('hidden');
+      document.getElementById('txForm').reset();
+      document.getElementById('tfDate').value = todayISO();
+
+      if (goalId) {
+        const g = state.goals.find(x => x.id === goalId);
+        document.getElementById('tfGoalId').value = goalId;
+        selectWrap.classList.add('hidden');
+        sub.textContent = g ? g.name : '';
+      } else {
+        document.getElementById('tfGoalId').value = '';
+        select.innerHTML = state.goals.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
+        selectWrap.classList.remove('hidden');
+        sub.textContent = 'Selecciona la meta y el monto.';
+      }
+
+      // Quick chips
+      const chips = getCurrency().chips;
+      document.getElementById('txQuickChips').innerHTML = chips.map(v =>
+        `<button type="button" onclick="document.getElementById('tfAmount').value='${v}'" class="px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] tabular-nums cursor-pointer">${fmtMoney(v)}</button>`
+      ).join('');
+
+      setTxType(type);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('tfAmount').focus(), 60);
+    }
+
+    function setTxType(type) {
+      ui.txType = type;
+      const dep = document.getElementById('txTypeDeposit');
+      const wd = document.getElementById('txTypeWithdraw');
+      const btn = document.getElementById('tfSubmitBtn');
+      if (type === 'deposit') {
+        dep.className = 'py-2 rounded-lg text-xs font-semibold bg-[var(--success)] text-white cursor-pointer';
+        wd.className = 'py-2 rounded-lg text-xs font-medium text-[var(--muted-foreground)] cursor-pointer';
+        btn.textContent = 'Guardar aporte';
+      } else {
+        wd.className = 'py-2 rounded-lg text-xs font-semibold bg-[var(--error)] text-white cursor-pointer';
+        dep.className = 'py-2 rounded-lg text-xs font-medium text-[var(--muted-foreground)] cursor-pointer';
+        btn.textContent = 'Guardar retiro';
+      }
+    }
+
+    function closeTxModal() {
+      const modal = document.getElementById('txModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveTxForm(ev) {
+      ev.preventDefault();
+      const errEl = document.getElementById('tfError');
+      errEl.classList.add('hidden');
+      const goalId = document.getElementById('tfGoalId').value || document.getElementById('tfGoalSelect').value;
+      const goal = state.goals.find(g => g.id === goalId);
+      const amount = Number(document.getElementById('tfAmount').value);
+      const date = document.getElementById('tfDate').value;
+      const note = document.getElementById('tfNote').value.trim();
+
+      if (!goal || !amount || amount <= 0 || !date) {
+        errEl.textContent = 'Ingresa un monto positivo y una fecha válida.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (ui.txType === 'withdraw' && amount > getGoalBalance(goal)) {
+        errEl.textContent = `No puedes retirar más del saldo actual (${fmtMoney(getGoalBalance(goal))}).`;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      goal.transactions.push({
+        id: uid('tx'),
+        date,
+        amount,
+        type: ui.txType,
+        note: note || (ui.txType === 'deposit' ? 'Aporte de ahorro' : 'Retiro')
+      });
+      saveState();
+      closeTxModal();
+      render();
+      showToast(ui.txType === 'deposit' ? `Aporte de ${fmtMoney(amount)} registrado.` : `Retiro de ${fmtMoney(amount)} registrado.`, 'success');
+    }
+
+    function deleteTransaction(goalId, txId) {
+      const goal = state.goals.find(g => g.id === goalId);
+      if (!goal) return;
+      const idx = goal.transactions.findIndex(t => t.id === txId);
+      if (idx === -1) return;
+      const removed = goal.transactions[idx];
+      goal.transactions.splice(idx, 1);
+      saveState();
+      render();
+      showToast('Movimiento eliminado.', 'info', () => {
+        goal.transactions.splice(idx, 0, removed);
+        saveState();
+        render();
+      });
+    }
+
+    function openConfirmModal(title, msg, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = msg;
+      ui.confirmCallback = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      ui.confirmCallback = null;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('confirmActionBtn').addEventListener('click', () => {
+      if (ui.confirmCallback) ui.confirmCallback();
+      closeConfirmModal();
+    });
+
+    function confirmDeleteGoal(goalId) {
+      const g = state.goals.find(x => x.id === goalId);
+      if (!g) return;
+      openConfirmModal(
+        `¿Eliminar "${g.name}"?`,
+        'Se eliminará esta meta, su foto y todo su historial de movimientos.',
+        () => {
+          state.goals = state.goals.filter(x => x.id !== goalId);
+          saveState();
+          navigate('goals');
+          showToast('Meta eliminada.', 'info');
+        }
+      );
+    }
+
+    function confirmClearAll() {
+      openConfirmModal(
+        '¿Vaciar todos los datos?',
+        'Esto eliminará todas tus metas, fotos y movimientos guardados en este navegador.',
+        () => {
+          state = { version: 1, currency: state.currency, goals: [] };
+          saveState();
+          navigate('goals');
+          showToast('Todos los datos fueron eliminados.', 'info');
+        }
+      );
+    }
+
+    // =========================================================
+    // 14. BACKUP / EXPORT / IMPORT
+    // =========================================================
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `metas-ahorro-respaldo-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado.', 'success');
+    }
+
+    function handleImportJson(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !Array.isArray(parsed.goals)) throw new Error('Archivo inválido.');
+          state = parsed;
+          saveState();
+          navigate('goals');
+          showToast(`Se importaron ${state.goals.length} metas.`, 'success');
+        } catch {
+          showToast('El archivo JSON no tiene un formato válido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportTransactionsCsv() {
+      const lines = ['Fecha,Meta,Categoria,Tipo,Monto,Concepto'];
+      state.goals.forEach(g => {
+        (g.transactions || []).forEach(tx => {
+          const esc = s => `"${String(s || '').replace(/"/g, '""')}"`;
+          lines.push([tx.date, esc(g.name), esc(g.category), tx.type === 'withdraw' ? 'Retiro' : 'Aporte', tx.amount, esc(tx.note)].join(','));
+        });
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `movimientos-ahorro-${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exportado correctamente.', 'success');
+    }
+
+    // =========================================================
+    // 15. MAIN RENDER & EVENT LISTENERS
+    // =========================================================
+    function render() {
+      updateNavStyles();
+      const main = document.getElementById('mainContent');
+      if (ui.route === 'goals') main.innerHTML = renderGoalsView();
+      else if (ui.route === 'detail') main.innerHTML = renderDetailView();
+      else if (ui.route === 'analytics') main.innerHTML = renderAnalyticsView();
+      else if (ui.route === 'calculator') main.innerHTML = renderCalculatorView();
+      else if (ui.route === 'history') main.innerHTML = renderHistoryView();
+      else main.innerHTML = renderGoalsView();
+    }
+
+    // Drag & drop photo in goal modal
+    const dropZone = document.getElementById('photoDropZone');
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropZone.style.borderColor = 'var(--primary)';
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropZone.style.borderColor = '';
+      });
+    });
+    dropZone.addEventListener('drop', e => {
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) handleGoalPhotoFile(file);
+    });
+
+    // Escape closes open modals
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeGoalModal();
+        closeTxModal();
+        closeConfirmModal();
+      }
+    });
+
+    // Click outside modal closes it
+    ['goalModal', 'txModal', 'confirmModal'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('click', e => {
+        if (e.target === el) {
+          if (id === 'goalModal') closeGoalModal();
+          if (id === 'txModal') closeTxModal();
+          if (id === 'confirmModal') closeConfirmModal();
+        }
+      });
+    });
+
+    // Re-render smoothly on theme switch
+    window.addEventListener('themechange', () => render());
+
+    // Theme toggle & PWA install support
+    function syncThemeIcon() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const sun = document.getElementById('themeIconSun');
+      const moon = document.getElementById('themeIconMoon');
+      const meta = document.getElementById('metaThemeColor');
+      if (sun && moon) {
+        sun.classList.toggle('hidden', !isDark);
+        moon.classList.toggle('hidden', isDark);
+      }
+      if (meta) meta.setAttribute('content', isDark ? '#0d1413' : '#12504d');
+    }
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('metas_theme_v1', next); } catch (e) {}
+      syncThemeIcon();
+      window.dispatchEvent(new Event('themechange'));
+    }
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('installPwaBtn');
+      if (btn) {
+        btn.classList.remove('hidden');
+        btn.classList.add('inline-flex');
+      }
+    });
+
+    async function installPwa() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        const btn = document.getElementById('installPwaBtn');
+        if (btn) btn.classList.add('hidden');
+        showToast('¡Aplicación instalada en tu pantalla!', 'success');
+      }
+      deferredInstallPrompt = null;
+    }
+
+    window.addEventListener('appinstalled', () => {
+      const btn = document.getElementById('installPwaBtn');
+      if (btn) btn.classList.add('hidden');
+    });
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // Initial boot
+    syncThemeIcon();
+    render();
+  </script>
+</body>
+</html>
